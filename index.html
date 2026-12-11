@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Devre Analizörü — Seri-Paralel Direnç & DC Analiz</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="engine.js"></script>
+    <script defer src="renderer.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <!-- 44px İnce Workbench Üst Çubuğu -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <h1 class="brand-title">Devre Analizörü</h1>
+        </div>
+
+        <div class="header-controls">
+          <!-- Örnekler Açılır Menüsü -->
+          <div class="dropdown" id="preset-dropdown">
+            <button
+              type="button"
+              id="btn-preset-toggle"
+              class="btn btn-outline"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              <span>Örnekler</span>
+              <span class="caret" aria-hidden="true">▾</span>
+            </button>
+            <div id="preset-menu" class="dropdown-menu" role="menu" aria-label="Hazır devre şablonları">
+              <button type="button" class="dropdown-item" role="menuitem" data-preset="voltage-divider">
+                <span class="dropdown-item-title">Gerilim Bölücü</span>
+                <span class="dropdown-item-desc num-mono">12 V · 1 kΩ + 2 kΩ</span>
+              </button>
+              <button type="button" class="dropdown-item" role="menuitem" data-preset="current-divider">
+                <span class="dropdown-item-title">Paralel Akım Bölücü</span>
+                <span class="dropdown-item-desc num-mono">12 V · 10 kΩ ∥ 10 kΩ ∥ 5 kΩ</span>
+              </button>
+              <button type="button" class="dropdown-item" role="menuitem" data-preset="mixed-nested">
+                <span class="dropdown-item-title">Karma Devre</span>
+                <span class="dropdown-item-desc num-mono">24 V · 4 seviyeli seri-paralel</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="btn-reset-circuit" class="btn btn-outline" title="Tek dirençli temiz başlangıca döndür">
+            Sıfırla
+          </button>
+
+          <span class="header-divider" aria-hidden="true"></span>
+
+          <div class="icon-group">
+            <button type="button" id="btn-undo" class="btn btn-icon" title="Geri Al (Ctrl+Z)" aria-label="Geri Al" disabled>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7v6h6" />
+                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+              </svg>
+            </button>
+
+            <button type="button" id="btn-redo" class="btn btn-icon" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 7v6h-6" />
+                <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13" />
+              </svg>
+            </button>
+
+            <button type="button" id="btn-run-tests" class="btn btn-icon" title="Motor Doğrulama Testleri" aria-label="Motor Doğrulama Testleri">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+            </button>
+
+            <button type="button" id="btn-theme-toggle" class="btn btn-icon" title="Açık Temaya Geç" aria-label="Tema değiştir">
+              <svg id="icon-moon" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              <svg id="icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="5" />
+                <line x1="12" y1="1" x2="12" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="23" />
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                <line x1="1" y1="12" x2="3" y2="12" />
+                <line x1="21" y1="12" x2="23" y2="12" />
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Yerleşik Motor Test Çekmecesi -->
+    <section id="self-test-drawer" class="test-drawer" aria-live="polite">
+      <div class="test-drawer-inner">
+        <div class="test-drawer-header">
+          <div id="test-summary-title" class="test-summary-title"></div>
+          <button type="button" id="btn-close-tests" class="btn btn-ghost btn-xs">Kapat ✕</button>
+        </div>
+        <ul id="test-results-list" class="test-results-list"></ul>
+      </div>
+    </section>
+
+    <!-- 1px Çizgilerle Bölünmüş Tam Genişlik Workbench -->
+    <main class="workspace">
+      <!-- SOL PANEL: DC Kaynak / Kılıf Çubuğu + Dosya Ağacı Tarzı Devre Ağacı -->
+      <section class="pane-left" aria-label="Devre Düzenleyici">
+        <!-- Tek Satır Kompakt DC Kaynak ve Kılıf Sınırı Çubuğu -->
+        <div class="source-bar">
+          <label for="input-source-voltage" class="source-inline-label">
+            <var class="math-var">V</var><sub class="math-sub">s</sub>
+          </label>
+          <div class="source-inline-field">
+            <input
+              type="text"
+              inputmode="decimal"
+              id="input-source-voltage"
+              class="num-mono"
+              placeholder="Opsiyonel"
+              autocomplete="off"
+              aria-label="DC Kaynak Gerilimi (Volt)"
+            />
+            <button type="button" id="btn-clear-vs" class="btn-inline-clear hidden" title="Kaynak gerilimini temizle" aria-label="Kaynak gerilimini temizle">
+              ✕
+            </button>
+            <span class="source-inline-unit num-mono">V</span>
+          </div>
+
+          <div id="power-limit-wrap" class="power-limit-wrap">
+            <label for="select-power-limit" class="power-limit-label" title="Güvenli çalışma sınırı (%50 derating)">Kılıf</label>
+            <select id="select-power-limit" class="power-limit-select num-mono" aria-label="Direnç kılıf güç sınırı">
+              <option value="none">Kapalı</option>
+              <option value="0.125">1/8 W</option>
+              <option value="0.25" selected>1/4 W</option>
+              <option value="0.5">1/2 W</option>
+              <option value="1">1 W</option>
+              <option value="2">2 W</option>
+            </select>
+          </div>
+
+          <span id="source-empty-hint" class="source-inline-hint hidden">
+            Boşsa yalnızca <var class="math-var">R</var><sub class="math-sub">eş</sub>
+          </span>
+        </div>
+
+        <!-- Devre Ağacı Başlığı -->
+        <div class="pane-subheader">
+          <div class="pane-subheader-left">
+            <h2 class="pane-title">DEVRE AĞACI</h2>
+            <span id="tree-meta-badge" class="pane-meta num-mono">2 direnç · 2 seviye</span>
+          </div>
+
+          <div class="seg-toggle" role="group" aria-label="Renk kodu toleransı">
+            <button type="button" class="seg-btn is-active num-mono" data-tolerance="5" title="4 bant renk kodu (%5 tolerans)">%5</button>
+            <button type="button" class="seg-btn num-mono" data-tolerance="1" title="5 bant renk kodu (%1 tolerans)">%1</button>
+          </div>
+        </div>
+
+        <!-- Dosya Ağacı Tarzı Devre Ağacı -->
+        <div id="circuit-tree-root" class="circuit-tree-container"></div>
+
+        <div class="tree-tip">
+          Kısayol giriş: <span class="num-mono">4,7k</span> · <span class="num-mono">2.2M</span> · <span class="num-mono">470r</span> · Sürüklemek için <span class="num-mono">⋮⋮</span> tutun
+        </div>
+      </section>
+
+      <!-- Dikey Sürüklenebilir Panel Ayırıcı (Sol ↔ Sağ) -->
+      <div
+        id="splitter-v"
+        class="splitter splitter-v"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Sol ve sağ panel genişliğini ayarla"
+        title="Genişliği ayarlamak için sürükleyin · Sıfırlamak için çift tıklayın"
+      ></div>
+
+      <!-- SAĞ PANEL: Uyarı Şeridi + Teknik Çizim SVG + Yatay Ayırıcı + Ölçüm Ekranı + Sekmeli Analiz -->
+      <section class="pane-right" aria-label="Canlı Şema ve Analiz Sonuçları">
+        <!-- Uyarı Şeridi (Yalnızca kısa devre veya aşırı güç durumunda görünür) -->
+        <div id="alerts-container" class="alerts-container hidden" role="status" aria-live="polite"></div>
+
+        <!-- Teknik Çizim SVG Şema Bölmesi -->
+        <div class="schematic-section">
+          <div id="schematic-viewport" class="schematic-viewport schematic-dot-grid">
+            <div id="schematic-canvas" class="schematic-canvas"></div>
+          </div>
+
+          <!-- Keskin Köşeli, Gölgesiz Yüzen Araç Çubuğu -->
+          <div class="schematic-floating-bar" role="toolbar" aria-label="Şema kontrolleri ve dışa aktarma">
+            <button type="button" id="btn-zoom-out" class="float-btn num-mono" title="Uzaklaştır" aria-label="Uzaklaştır">−</button>
+            <button type="button" id="btn-zoom-fit" class="float-btn float-btn-text num-mono" title="Şemayı sığdır / %100 sıfırla">100%</button>
+            <button type="button" id="btn-zoom-in" class="float-btn num-mono" title="Yakınlaştır" aria-label="Yakınlaştır">+</button>
+
+            <span class="float-divider" aria-hidden="true"></span>
+            <button
+              type="button"
+              id="btn-toggle-symbol"
+              class="float-btn float-btn-text num-mono"
+              title="Direnç sembolü geçişi: IEC (Avrupa dikdörtgen) / ANSI (Amerikan zikzak)"
+            >
+              IEC
+            </button>
+
+            <span id="float-vi-divider" class="float-divider" aria-hidden="true"></span>
+            <button
+              type="button"
+              id="btn-toggle-svg-metrics"
+              class="float-btn float-btn-text num-mono is-active"
+              title="Şema üzerinde V / I etiketlerini aç/kapat"
+              aria-pressed="true"
+            >
+              V/I
+            </button>
+
+            <span class="float-divider" aria-hidden="true"></span>
+            <button type="button" id="btn-export-svg" class="float-btn float-btn-text num-mono" title="Bağımsız vektör .SVG olarak indir">
+              SVG
+            </button>
+            <button type="button" id="btn-export-png" class="float-btn float-btn-text num-mono" title="Yüksek çözünürlüklü 2x .PNG olarak indir">
+              PNG
+            </button>
+          </div>
+        </div>
+
+        <!-- Yatay Sürüklenebilir Panel Ayırıcı (Şema ↕ Alt Analiz Paneli) -->
+        <div
+          id="splitter-h"
+          class="splitter splitter-h"
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Şema ve alt analiz paneli yüksekliğini ayarla"
+          title="Yüksekliği ayarlamak için sürükleyin · Sıfırlamak için çift tıklayın"
+        ></div>
+
+        <!-- Ölçüm Cihazı Tarzı Sonuç Okuma Şeridi -->
+        <div class="readout-strip" aria-live="polite">
+          <div class="readout-metrics">
+            <div class="readout-cell is-primary">
+              <span class="readout-label"><var class="math-var">R</var><sub class="math-sub">eş</sub></span>
+              <strong id="strip-req" class="readout-value num-mono">—</strong>
+            </div>
+
+            <div id="strip-itotal-wrap" class="readout-cell">
+              <span class="readout-label"><var class="math-var">I</var><sub class="math-sub">top</sub></span>
+              <strong id="strip-itotal" class="readout-value num-mono">—</strong>
+            </div>
+
+            <div id="strip-ptotal-wrap" class="readout-cell">
+              <span class="readout-label"><var class="math-var">P</var><sub class="math-sub">top</sub></span>
+              <strong id="strip-ptotal" class="readout-value num-mono">—</strong>
+            </div>
+          </div>
+
+          <span id="strip-structure" class="readout-meta num-mono">—</span>
+        </div>
+
+        <!-- 3 Sekmeli Analiz Paneli (Sadece alt 2px kehribar çizgi) -->
+        <div class="analysis-section">
+          <div class="tab-bar" role="tablist" aria-label="Analiz görünümleri">
+            <button
+              type="button"
+              id="tab-btn-steps"
+              class="tab-btn is-active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="tab-panel-steps"
+              data-tab="steps"
+            >
+              <span>Adım Adım Çözüm</span>
+              <span id="steps-count-badge" class="tab-count num-mono">0</span>
+            </button>
+
+            <button
+              type="button"
+              id="tab-btn-table"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tab-panel-table"
+              data-tab="table"
+            >
+              <span>Direnç Tablosu</span>
+              <span id="table-count-badge" class="tab-count num-mono">0</span>
+            </button>
+
+            <button
+              type="button"
+              id="tab-btn-finder"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tab-panel-finder"
+              data-tab="finder"
+            >
+              <span>Hedef Direnç Bulucu</span>
+            </button>
+          </div>
+
+          <!-- Sekme 1: Adım Adım Çözüm -->
+          <div id="tab-panel-steps" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-steps">
+            <ol id="reduction-steps-list" class="steps-list"></ol>
+          </div>
+
+          <!-- Sekme 2: Direnç Tablosu -->
+          <div id="tab-panel-table" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-table">
+            <div class="table-wrapper">
+              <table id="analysis-table" class="analysis-table">
+                <thead>
+                  <tr>
+                    <th>Direnç</th>
+                    <th class="num">Değer (<var class="math-var">R</var><sub class="math-sub">i</sub>)</th>
+                    <th class="num dc-only-col">Gerilim (<var class="math-var">V</var><sub class="math-sub">i</sub>)</th>
+                    <th class="num dc-only-col">Akım (<var class="math-var">I</var><sub class="math-sub">i</sub>)</th>
+                    <th class="num dc-only-col">Güç (<var class="math-var">P</var><sub class="math-sub">i</sub>)</th>
+                    <th class="bar-col dc-only-col">Güç Payı</th>
+                    <th class="dc-only-col power-limit-col">Kılıf / Durum</th>
+                  </tr>
+                </thead>
+                <tbody id="resistor-table-body"></tbody>
+                <tfoot id="resistor-table-foot"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sekme 3: E12 / E24 Hedef Direnç Bulucu -->
+          <div id="tab-panel-finder" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-finder">
+            <div class="finder-controls">
+              <div class="finder-input-group">
+                <label for="input-target-ohms" class="finder-label">Hedef Direnç</label>
+                <div class="finder-input-row">
+                  <div class="finder-input-box">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="input-target-ohms"
+                      class="num-mono"
+                      value="3,35k"
+                      placeholder="ör. 3,35k"
+                      autocomplete="off"
+                      aria-label="Hedef direnç değeri"
+                    />
+                    <span id="finder-parsed-badge" class="finder-parsed-tag num-mono">3.35 kΩ</span>
+                  </div>
+                  <button
+                    type="button"
+                    id="btn-use-current-req"
+                    class="btn btn-outline finder-use-req-btn"
+                    title="Mevcut devrenin eşdeğer direncini hedef olarak kullan"
+                  >
+                    <span>Mevcut <var class="math-var">R</var><sub class="math-sub">eş</sub>'i Kullan</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="finder-series-group">
+                <label for="select-e-series" class="finder-label">Seri</label>
+                <select id="select-e-series" class="finder-select num-mono" aria-label="Standart direnç serisi">
+                  <option value="E24" selected>E24 (%1 · 5 bant)</option>
+                  <option value="E12">E12 (%5 · 4 bant)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="analysis-table finder-table">
+                <thead>
+                  <tr>
+                    <th>Tür</th>
+                    <th>Kombinasyon</th>
+                    <th>Renk Bantları</th>
+                    <th class="num">Elde Edilen (<var class="math-var">R</var><sub class="math-sub">eş</sub>)</th>
+                    <th class="num">Hata</th>
+                    <th class="num">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="finder-results-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

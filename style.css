@@ -1,0 +1,1937 @@
+/* ==========================================================================
+   Devre Analizörü — Keysight / Tektronix / KiCad Mühendislik Arayüzü
+   Sıfır gölge · Sıfır gradyan · 2–4px keskin köşeler · Tek vurgu (Kehribar)
+   ========================================================================== */
+
+:root,
+[data-theme='dark'] {
+  /* Varsayılan Tema: Nötr Koyu (CAD / Ölçüm Cihazı) */
+  --bg-page: #111112;
+  --bg-surface: #18181A;
+  --bg-input: #141416;
+  --bg-hover: #1F1F22;
+  --border: #2B2B2E;
+  --border-subtle: #222225;
+
+  --text-primary: #EDEDEF;
+  --text-secondary: #8A8A90;
+  --text-muted: #5C5C62;
+
+  /* Tek Vurgu Rengi: Kehribar */
+  --accent: #EAB308;
+  --accent-hover: #FACC15;
+  --accent-fg: #111112;
+  --accent-soft: rgba(234, 179, 8, 0.11);
+
+  /* Semantik Uyarılar (Yalnızca gerektiğinde) */
+  --danger: #EF4444;
+  --danger-bg: rgba(239, 68, 68, 0.10);
+  --danger-border: rgba(239, 68, 68, 0.45);
+  --success: #4ADE80;
+  --success-bg: rgba(74, 222, 128, 0.10);
+
+  /* Teknik Çizim SVG Değişkenleri */
+  --dot-grid: rgba(255, 255, 255, 0.08);
+  --svg-bg: #111112;
+  --svg-wire: #E4E4E7;
+  --svg-resistor: #E4E4E7;
+  --svg-resistor-fill: #18181A;
+  --svg-text-primary: #EDEDEF;
+  --svg-text-secondary: #8A8A90;
+  --svg-metric: #EAB308;
+  --svg-source-fill: #18181A;
+  --svg-hover-fill: rgba(234, 179, 8, 0.08);
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Cascadia Mono', 'Consolas', ui-monospace, SFMono-Regular, monospace;
+  --font-math: 'Cambria Math', 'STIX Two Math', Georgia, 'Times New Roman', serif;
+}
+
+[data-theme='light'] {
+  /* Açık Tema: Teknik Çizim Kâğıdı */
+  --bg-page: #F7F6F2;
+  --bg-surface: #FFFFFF;
+  --bg-input: #F7F6F2;
+  --bg-hover: #EFECE6;
+  --border: #D6D3CD;
+  --border-subtle: #E6E3DD;
+
+  --text-primary: #161616;
+  --text-secondary: #63625D;
+  --text-muted: #8E8C86;
+
+  --accent: #B45309;
+  --accent-hover: #92400E;
+  --accent-fg: #FFFFFF;
+  --accent-soft: rgba(180, 83, 9, 0.09);
+
+  --danger: #DC2626;
+  --danger-bg: rgba(220, 38, 38, 0.08);
+  --danger-border: rgba(220, 38, 38, 0.45);
+  --success: #15803D;
+  --success-bg: rgba(21, 128, 61, 0.09);
+
+  --dot-grid: rgba(22, 22, 22, 0.13);
+  --svg-bg: #F7F6F2;
+  --svg-wire: #161616;
+  --svg-resistor: #161616;
+  --svg-resistor-fill: #FFFFFF;
+  --svg-text-primary: #161616;
+  --svg-text-secondary: #63625D;
+  --svg-metric: #B45309;
+  --svg-source-fill: #FFFFFF;
+  --svg-hover-fill: rgba(180, 83, 9, 0.07);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.num-mono,
+.num-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Saf HTML/CSS Ders Kitabı Matematik Tipografisi
+   ========================================================================== */
+
+.math-var {
+  font-family: var(--font-math);
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.math-sub {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 0.72em;
+  font-weight: 600;
+  vertical-align: sub;
+  line-height: 0;
+  margin-left: 0.5px;
+}
+
+.math-sym {
+  display: inline;
+  white-space: nowrap;
+}
+
+.math-op {
+  display: inline-block;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.math-eq {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.math-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 2px 4px;
+  line-height: 1.2;
+}
+
+.math-num {
+  padding: 0 6px 2px;
+  border-bottom: 1.2px solid currentColor;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.math-den {
+  padding: 2px 6px 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.math-frac.is-nested {
+  font-size: 0.86em;
+  margin: 1px 2px;
+}
+
+.math-frac.is-nested .math-num {
+  padding: 0 4px 1px;
+  border-bottom-width: 1px;
+}
+
+.math-frac.is-nested .math-den {
+  padding: 1px 4px 0;
+}
+
+/* ==========================================================================
+   44px İnce Workbench Üst Çubuğu
+   ========================================================================== */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 44px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  height: 100%;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  margin: 0 2px;
+}
+
+.icon-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Açılır Menü (Örnekler ▾) */
+.dropdown {
+  position: relative;
+}
+
+.caret {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 230px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown-menu.is-open {
+  display: flex;
+}
+
+.dropdown-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-family: inherit;
+}
+
+.dropdown-item:hover {
+  background: var(--bg-hover);
+}
+
+.dropdown-item-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.dropdown-item-desc {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   Keskin Köşeli Butonlar ve Durum Etiketleri (max 4px radius, sıfır gölge)
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  height: 28px;
+  font-family: inherit;
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn-xs {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 0.73rem;
+}
+
+.btn-outline {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+.btn-outline:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+.btn-icon:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* Düz metin grup aksiyonları (+ R, + Seri, + Paralel) */
+.tree-action-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.tree-group-header:hover .tree-action-btn {
+  color: var(--text-primary);
+}
+
+.tree-action-btn:hover {
+  color: var(--accent) !important;
+  background: var(--bg-hover);
+}
+
+.btn-danger-icon {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 2px 5px;
+  height: 22px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  font-size: 0.74rem;
+}
+
+.btn-danger-icon:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* Segmented %5 / %1 seçici */
+.seg-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-input);
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.71rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  height: 22px;
+  cursor: pointer;
+}
+
+.seg-btn.is-active {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* Düz keskin durum etiketleri (hap/pill yok, 2px köşe) */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.tag-accent {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tag-danger {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.tag-success {
+  border-color: var(--border);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+/* ==========================================================================
+   Test Çekmecesi
+   ========================================================================== */
+
+.test-drawer {
+  display: none;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.test-drawer.is-open {
+  display: block;
+}
+
+.test-drawer-inner {
+  padding: 10px 14px;
+}
+
+.test-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.test-summary-title {
+  font-weight: 600;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.test-results-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 4px 10px;
+}
+
+.test-results-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--bg-input);
+  font-size: 0.74rem;
+}
+
+/* ==========================================================================
+   Tam Genişlik Bölünmüş Workbench Panelleri (Sürüklenebilir 1px Ayırıcılar)
+   ========================================================================== */
+
+body.is-resizing-col,
+body.is-resizing-col * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.is-resizing-row,
+body.is-resizing-row * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+.workspace {
+  width: 100%;
+  height: calc(100vh - 44px);
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.pane-left {
+  width: var(--left-pane-w, 390px);
+  min-width: 260px;
+  max-width: 680px;
+  flex: 0 0 auto;
+  height: 100%;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pane-right {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 1px Görünüm + 9px Rahat Tutma Alanlı Sürüklenebilir Ayırıcılar */
+.splitter {
+  position: relative;
+  background: var(--border);
+  flex: 0 0 1px;
+  z-index: 25;
+  transition: background-color 0.1s ease;
+}
+
+.splitter::before {
+  content: '';
+  position: absolute;
+  background: transparent;
+  transition: background-color 0.1s ease;
+}
+
+.splitter::after {
+  content: '';
+  position: absolute;
+  background: transparent;
+}
+
+.splitter-v {
+  width: 1px;
+  cursor: col-resize;
+}
+
+.splitter-v::before {
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 3px;
+}
+
+.splitter-v::after {
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 9px;
+}
+
+.splitter-h {
+  height: 1px;
+  cursor: row-resize;
+}
+
+.splitter-h::before {
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 3px;
+}
+
+.splitter-h::after {
+  left: 0;
+  right: 0;
+  top: -4px;
+  height: 9px;
+}
+
+.splitter:hover::before,
+.splitter.is-dragging::before {
+  background: var(--accent);
+}
+
+/* ==========================================================================
+   Sol Panel Üstü: DC Kaynak + Kılıf Çubuğu
+   ========================================================================== */
+
+.source-bar {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.source-inline-label {
+  font-size: 0.94rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.source-inline-field {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 112px;
+  max-width: 155px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.source-inline-field:focus-within {
+  border-color: var(--accent);
+}
+
+.source-inline-field input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 5px 7px;
+  outline: none;
+}
+
+.source-inline-field input::placeholder {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.btn-inline-clear {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px 5px;
+  font-size: 0.72rem;
+}
+
+.btn-inline-clear:hover {
+  color: var(--danger);
+}
+
+.source-inline-unit {
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-left: 1px solid var(--border);
+}
+
+.power-limit-wrap {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.power-limit-label {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.power-limit-select {
+  padding: 4px 7px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.power-limit-select:focus {
+  border-color: var(--accent);
+}
+
+.source-inline-hint {
+  margin-left: auto;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Sol Panel: Dosya Ağacı Tarzı Devre Ağacı
+   ========================================================================== */
+
+.pane-subheader {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pane-subheader-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.pane-title {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.pane-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.circuit-tree-container {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 10px 10px;
+  overflow: auto;
+}
+
+/* IDE dosya ağacı: nötr 1px dikey girinti çizgisi, kutusuz */
+.tree-group {
+  border-left: 1px solid var(--border);
+  padding: 2px 0 4px 10px;
+  margin-left: 2px;
+  transition: background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.tree-group.is-root {
+  border-left: none;
+  padding-left: 0;
+  margin-left: 0;
+}
+
+.tree-group.is-dragging,
+.tree-resistor.is-dragging {
+  opacity: 0.35;
+}
+
+.tree-group.is-drop-target {
+  background: var(--accent-soft);
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
+}
+
+.tree-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 4px;
+}
+
+.tree-group-title-area {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* Düz, kutusuz, harf aralıklı SERİ / PARALEL tipografik etiket */
+.group-type-toggle {
+  border: none;
+  background: transparent;
+  padding: 1px 0;
+  font-family: inherit;
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.group-type-toggle:hover {
+  color: var(--accent);
+}
+
+.group-eq-pill {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.group-eq-pill.is-short {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Grup eylemleri: her zaman net okunur, grup hover'ında daha da belirgin */
+.tree-group-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0.88;
+  transition: opacity 0.12s ease;
+}
+
+.tree-group-header:hover .tree-group-actions,
+.tree-group-header:focus-within .tree-group-actions {
+  opacity: 1;
+}
+
+.tree-children {
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-empty-hint {
+  padding: 7px 8px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* Kompakt, yüksek veri yoğunluklu direnç satırı */
+.tree-resistor {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-left: 2px solid transparent;
+  transition: background-color 0.1s ease, border-left-color 0.1s ease;
+}
+
+.tree-resistor:hover,
+.tree-resistor.is-hovered {
+  background: var(--bg-hover);
+  border-left-color: var(--accent);
+}
+
+.tree-resistor.is-short {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tree-resistor.is-overload {
+  border-left-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+@keyframes flashFocusBorder {
+  0% {
+    background: var(--accent-soft);
+    border-left-color: var(--accent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.tree-resistor.is-focused-from-svg {
+  animation: flashFocusBorder 0.9s ease-out;
+  border-left-color: var(--accent);
+}
+
+.resistor-main-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: grab;
+  font-size: 0.8rem;
+  line-height: 1;
+  padding: 2px 2px;
+  user-select: none;
+  letter-spacing: -1px;
+  flex-shrink: 0;
+}
+
+.drag-handle:hover {
+  color: var(--text-primary);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.drop-before {
+  border-top: 2px solid var(--accent);
+}
+
+.drop-after {
+  border-bottom: 2px solid var(--accent);
+}
+
+.resistor-name-input {
+  width: 44px;
+  padding: 3px 4px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-math);
+  font-style: italic;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+}
+
+.resistor-name-input:hover {
+  border-color: var(--border);
+  background: var(--bg-input);
+}
+
+.resistor-name-input:focus {
+  border-color: var(--accent);
+  background: var(--bg-input);
+}
+
+.resistor-value-input {
+  flex: 1;
+  min-width: 60px;
+  height: 26px;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.resistor-value-input:focus {
+  border-color: var(--accent);
+}
+
+.resistor-value-input.is-invalid {
+  border-color: var(--danger);
+}
+
+.resistor-unit-select {
+  height: 26px;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.resistor-unit-select:focus {
+  border-color: var(--accent);
+}
+
+.resistor-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-left: 18px;
+  font-size: 0.71rem;
+  color: var(--text-secondary);
+}
+
+.resistor-sub-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.resistor-live-metrics {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.resistor-live-metrics.is-derating {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.resistor-live-metrics.is-overload {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.color-band-chip {
+  display: inline-flex;
+  align-items: center;
+  cursor: help;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.band-nonstandard {
+  display: inline-block;
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xs);
+  padding: 0 4px;
+  cursor: help;
+}
+
+.tree-tip {
+  padding: 7px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-input);
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Uyarı Şeridi (Sağ Panel Üstü)
+   ========================================================================== */
+
+.alerts-container {
+  border-bottom: 1px solid var(--border);
+}
+
+.alert-banner {
+  padding: 8px 14px;
+  font-size: 0.79rem;
+  border-left: 3px solid transparent;
+}
+
+.alert-banner.is-warn {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+  color: var(--accent);
+}
+
+.alert-banner.is-danger {
+  background: var(--danger-bg);
+  border-left-color: var(--danger);
+  color: var(--danger);
+}
+
+.alert-banner-title {
+  font-weight: 700;
+}
+
+.alert-banner-list {
+  margin: 3px 0 0 16px;
+  padding: 0;
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   Sağ Panel: Teknik Çizim SVG Şeması (Nokta Izgara + Keskin Araç Çubuğu)
+   ========================================================================== */
+
+.schematic-section {
+  position: relative;
+  height: var(--schematic-h, 52%);
+  min-height: 150px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--svg-bg);
+  overflow: hidden;
+}
+
+.schematic-dot-grid {
+  background-size: 18px 18px;
+  background-image: radial-gradient(circle, var(--dot-grid) 1px, transparent 1px);
+}
+
+.schematic-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  padding: 20px 20px 52px;
+}
+
+.schematic-canvas {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  flex-shrink: 0;
+}
+
+/* 3px keskin köşeli, 1px çerçeveli, gölgesiz yüzen araç çubuğu */
+.schematic-floating-bar {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+
+.float-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: var(--radius-xs);
+  height: 24px;
+  min-width: 24px;
+  padding: 0 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.float-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.float-btn.is-active {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.float-btn-text {
+  padding: 0 6px;
+}
+
+.float-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--border);
+  margin: 0 2px;
+}
+
+/* SVG İç Stilleri */
+.circuit-svg {
+  display: block;
+  user-select: none;
+}
+
+.svg-wire {
+  fill: none;
+  stroke: var(--svg-wire);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.svg-wire-alert {
+  stroke: var(--danger);
+  stroke-dasharray: 5 3;
+}
+
+.svg-junction {
+  fill: var(--svg-wire);
+}
+
+.svg-terminal-dot {
+  fill: var(--svg-bg);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.svg-terminal-label {
+  fill: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* Adım hover'ında yalnızca tek bir ince kesikli kehribar çerçeve */
+.svg-step-highlight-rect {
+  fill: none;
+  stroke: none;
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.is-step-hovered > .svg-step-highlight-rect {
+  stroke: var(--accent);
+  fill: var(--accent-soft);
+}
+
+.svg-resistor {
+  cursor: pointer;
+}
+
+.svg-resistor-hitbox {
+  fill: transparent;
+}
+
+.svg-resistor:hover .svg-resistor-hitbox,
+.svg-resistor.is-hovered .svg-resistor-hitbox {
+  fill: var(--svg-hover-fill);
+}
+
+.svg-resistor-zigzag {
+  fill: none;
+  stroke: var(--svg-resistor);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.svg-resistor-iec {
+  fill: var(--svg-resistor-fill);
+  stroke: var(--svg-resistor);
+  stroke-width: 2;
+}
+
+.svg-resistor:hover .svg-resistor-zigzag,
+.svg-resistor.is-hovered .svg-resistor-zigzag,
+.svg-resistor:hover .svg-resistor-iec,
+.svg-resistor.is-hovered .svg-resistor-iec {
+  stroke: var(--accent);
+}
+
+.svg-resistor.is-derating .svg-resistor-zigzag,
+.svg-resistor.is-derating .svg-resistor-iec {
+  stroke: var(--accent);
+}
+
+.svg-resistor.is-overload .svg-resistor-zigzag,
+.svg-resistor.is-overload .svg-resistor-iec {
+  stroke: var(--danger);
+}
+
+.svg-resistor.is-overload .svg-resistor-iec {
+  fill: var(--danger-bg);
+}
+
+.svg-overload-circle {
+  fill: var(--danger);
+}
+
+.svg-overload-icon {
+  fill: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.svg-resistor.is-shorted-out {
+  opacity: 0.4;
+}
+
+.svg-short-outline {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.1;
+  stroke-dasharray: 3 3;
+}
+
+.svg-short-wire {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.svg-short-dot {
+  fill: var(--accent);
+}
+
+.svg-math-var {
+  font-family: var(--font-math);
+  font-style: italic;
+  font-weight: 600;
+}
+
+.svg-math-sub {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.svg-resistor-name {
+  fill: var(--svg-text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.svg-resistor-value {
+  fill: var(--svg-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.svg-resistor-value.is-short {
+  fill: var(--accent);
+}
+
+.svg-resistor-metrics {
+  fill: var(--svg-metric);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.svg-resistor-metrics.is-overload {
+  fill: var(--danger);
+}
+
+.svg-empty-box {
+  fill: var(--bg-surface);
+  stroke: var(--border);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.svg-empty-label {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.svg-source-circle {
+  fill: var(--svg-source-fill);
+  stroke: var(--svg-wire);
+  stroke-width: 2;
+}
+
+.svg-source-circle.is-short {
+  stroke: var(--danger);
+}
+
+.svg-source-sign {
+  fill: var(--svg-text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.svg-source-label {
+  fill: var(--svg-text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.svg-source-value {
+  fill: var(--svg-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.svg-current-arrow {
+  fill: var(--accent);
+}
+
+.svg-current-label {
+  fill: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.svg-current-label.is-short {
+  fill: var(--danger);
+}
+
+.svg-req-footer {
+  fill: var(--svg-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Dijital Multimetre / Osiloskop Tarzı Okuma Şeridi
+   ========================================================================== */
+
+.readout-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.readout-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.readout-cell {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 9px 16px;
+  border-right: 1px solid var(--border);
+}
+
+.readout-label {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.readout-value {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.readout-cell.is-primary .readout-value {
+  color: var(--accent);
+  font-size: 1.18rem;
+}
+
+.readout-value.is-warn {
+  color: var(--accent) !important;
+}
+
+.readout-value.is-danger {
+  color: var(--danger) !important;
+}
+
+.readout-meta {
+  padding: 0 14px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Düz 3 Sekmeli Analiz Paneli (Sadece 2px Kehribar Alt Çizgi)
+   ========================================================================== */
+
+.analysis-section {
+  flex: 1 1 auto;
+  min-height: 140px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tab-bar {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  padding: 0 12px;
+  gap: 18px;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 10px 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.tab-btn.is-active {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent);
+}
+
+.tab-count {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.tab-btn.is-active .tab-count {
+  color: var(--accent);
+}
+
+.tab-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Tablolar */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.analysis-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.81rem;
+}
+
+.analysis-table th,
+.analysis-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.analysis-table th {
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  border-bottom-color: var(--border);
+}
+
+.analysis-table th.num,
+.analysis-table td.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-table tbody tr:hover,
+.analysis-table tbody tr.is-hovered {
+  background: var(--bg-hover);
+}
+
+.analysis-table tbody tr.is-shorted-out td {
+  color: var(--text-muted);
+}
+
+.analysis-table tfoot td {
+  font-weight: 700;
+  background: var(--bg-input);
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+}
+
+.analysis-table.no-dc .dc-only-col,
+.analysis-table.no-power-limit .power-limit-col {
+  display: none;
+}
+
+.bar-col {
+  min-width: 115px;
+}
+
+.power-bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.power-bar-track {
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+  min-width: 50px;
+}
+
+.power-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.power-bar-fill.is-overload {
+  background: var(--danger);
+}
+
+.power-pct {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  min-width: 44px;
+  text-align: right;
+}
+
+/* Adım Adım Çözüm Listesi (Düz 1px satırlar, kart yok) */
+.steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step-item {
+  border-bottom: 1px solid var(--border-subtle);
+  border-left: 2px solid transparent;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: background-color 0.1s ease, border-left-color 0.1s ease;
+}
+
+.step-item:hover {
+  background: var(--bg-hover);
+  border-left-color: var(--accent);
+}
+
+.step-item.is-short {
+  border-left-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.step-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.step-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.step-op-label {
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.step-group-name {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.step-result-pill {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.step-item.is-short .step-result-pill {
+  color: var(--danger);
+}
+
+.step-math-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 0;
+  overflow-x: auto;
+}
+
+.step-note {
+  font-size: 0.74rem;
+  color: var(--accent);
+}
+
+/* Hedef Direnç Bulucu Sekmesi */
+.finder-controls {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  background: var(--bg-input);
+}
+
+.finder-input-group,
+.finder-series-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.finder-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.finder-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.finder-input-box {
+  display: flex;
+  align-items: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  height: 28px;
+}
+
+.finder-input-box:focus-within {
+  border-color: var(--accent);
+}
+
+.finder-input-box input {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  width: 124px;
+  outline: none;
+}
+
+.finder-parsed-tag {
+  padding: 0 8px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--bg-input);
+  border-left: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.finder-use-req-btn {
+  font-size: 0.77rem;
+}
+
+.finder-select {
+  height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.finder-select:focus {
+  border-color: var(--accent);
+}
+
+.finder-bands-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.finder-err-good {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.finder-err-mid {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.finder-err-high {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.empty-state-msg {
+  padding: 18px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* ==========================================================================
+   Duyarlı Kırılım Noktaları
+   ========================================================================== */
+
+@media (hover: none) {
+  .tree-group-actions {
+    opacity: 0.85;
+  }
+}
+
+@media (max-width: 1020px) {
+  .workspace {
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+
+  .pane-left {
+    width: 100% !important;
+    max-width: none;
+    height: auto;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pane-right {
+    height: auto;
+    overflow: visible;
+  }
+
+  .splitter-v {
+    display: none;
+  }
+
+  .schematic-section {
+    height: var(--schematic-h, 340px);
+  }
+
+  .analysis-section {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  .source-inline-hint {
+    display: none;
+  }
+
+  .readout-cell {
+    padding: 8px 12px;
+  }
+}
