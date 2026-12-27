@@ -1,4 +1,5 @@
-:root {
+:root,
+[data-theme='light'] {
   --bg: #f4f6f9;
   --surface: #ffffff;
   --surface-soft: #f8fafc;
@@ -24,6 +25,31 @@
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Cascadia Mono', 'Consolas', ui-monospace, SFMono-Regular, monospace;
   --font-math: 'Cambria Math', Georgia, 'Times New Roman', serif;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #111317;
+  --surface: #181b21;
+  --surface-soft: #1f232b;
+  --border: #2c313c;
+  --border-strong: #3b4252;
+  --text: #edf0f5;
+  --text-secondary: #9aa3b2;
+  --text-muted: #6f7888;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-border: rgba(59, 130, 246, 0.45);
+  --danger: #f87171;
+  --danger-bg: rgba(239, 68, 68, 0.13);
+  --danger-border: rgba(239, 68, 68, 0.42);
+  --warn: #fbbf24;
+  --warn-bg: rgba(245, 158, 11, 0.13);
+  --warn-border: rgba(245, 158, 11, 0.42);
+  --svg-wire: #e2e8f0;
+  --svg-resistor-fill: #181b21;
+  color-scheme: dark;
 }
 
 *,
@@ -66,6 +92,26 @@ body {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 14px;
+}
+
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-secondary.btn-icon,
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-icon svg {
+  flex-shrink: 0;
 }
 
 /* Sade Panel Sekme Çubuğu */
@@ -214,6 +260,7 @@ body {
   border: none;
   border-left: 1px solid var(--border);
   border-right: 1px solid var(--border);
+  background: var(--surface);
   text-align: center;
   font-size: 1rem;
   font-weight: 700;
@@ -359,6 +406,11 @@ body {
 .resistor-unit {
   padding: 0 8px;
   cursor: pointer;
+}
+
+.resistor-unit option {
+  background: var(--surface);
+  color: var(--text);
 }
 
 .resistor-input:focus,
@@ -530,6 +582,11 @@ body {
   letter-spacing: 0.05em;
   color: var(--text-muted);
   margin-bottom: 8px;
+}
+
+.formula-placeholder {
+  margin: 0;
+  color: var(--text-secondary);
 }
 
 .formula-content {

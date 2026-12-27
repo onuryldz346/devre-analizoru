@@ -1,9 +1,44 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Temel Devre Hesaplayıcı</title>
+    <meta
+      name="description"
+      content="Seri–Paralel Direnç, Ohm Yasası (V·I·R·P) ve Thévenin–Norton hesaplamaları — adım adım formüller ve canlı devre şemaları."
+    />
+    <meta name="theme-color" content="#1d4ed8" />
+
+    <!-- Tarayıcı Sekmesi İkonu (Çevrimdışı ve Online Uyumlu Direnç İkonu) -->
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Cline x1='6' y1='32' x2='16' y2='32' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpolyline points='16,32 20,22 26,42 32,22 38,42 44,22 48,32' fill='none' stroke='%23fff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='48' y1='32' x2='58' y2='32' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+
+    <!-- WhatsApp / Sosyal Medya Link Önizlemesi (Open Graph) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:site_name" content="Temel Devre Hesaplayıcı" />
+    <meta property="og:title" content="Temel Devre Hesaplayıcı" />
+    <meta
+      property="og:description"
+      content="Seri–Paralel Direnç, Ohm Yasası (V·I·R·P) ve Thévenin–Norton hesaplamaları — adım adım formüller ve canlı devre şemaları."
+    />
+    <meta property="og:url" content="https://onuryldz346.github.io/devre-analizoru/" />
+    <meta property="og:image" content="https://onuryldz346.github.io/devre-analizoru/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Temel Devre Hesaplayıcı" />
+    <meta
+      name="twitter:description"
+      content="Seri–Paralel Direnç, Ohm Yasası (V·I·R·P) ve Thévenin–Norton hesaplamaları — adım adım formüller ve canlı devre şemaları."
+    />
+    <meta name="twitter:image" content="https://onuryldz346.github.io/devre-analizoru/preview.png" />
+
     <link rel="stylesheet" href="style.css" />
     <script defer src="script.js"></script>
   </head>
@@ -13,7 +48,31 @@
         <div class="header-text">
           <h1>Temel Devre Hesaplayıcı</h1>
         </div>
-        <button type="button" id="btn-reset" class="btn btn-secondary">Temizle</button>
+        <div class="header-actions">
+          <button
+            type="button"
+            id="btn-theme-toggle"
+            class="btn btn-secondary btn-icon"
+            title="Koyu Temaya Geç"
+            aria-label="Koyu Temaya Geç"
+          >
+            <svg id="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+          </button>
+          <button type="button" id="btn-reset" class="btn btn-secondary">Temizle</button>
+        </div>
       </header>
 
       <!-- Sade Panel Sekme Çubuğu -->
@@ -197,7 +256,7 @@
             <div id="formula-box" class="formula-box">
               <div class="formula-title">Hesaplama Formülü</div>
               <div id="formula-content" class="formula-content">
-                Direnç değerlerini girip <strong>Eşdeğer Direnci Hesapla</strong> düğmesine basın.
+                <p class="formula-placeholder">Direnç değerlerini girip <strong>Eşdeğer Direnci Hesapla</strong> düğmesine basın.</p>
               </div>
             </div>
           </div>
@@ -311,7 +370,7 @@
             <div class="formula-box">
               <div class="formula-title">Hesaplama Formülleri</div>
               <div id="ohm-formula-content" class="formula-content">
-                Bilinen iki değeri girip <strong>Hesapla</strong> düğmesine basın.
+                <p class="formula-placeholder">Bilinen iki değeri girip <strong>Hesapla</strong> düğmesine basın.</p>
               </div>
             </div>
           </div>
@@ -475,7 +534,7 @@
             <div class="formula-box">
               <div class="formula-title">Hesaplama Formülleri</div>
               <div id="tn-formula-content" class="formula-content">
-                Değerleri girip <strong>Hesapla</strong> düğmesine basın.
+                <p class="formula-placeholder">Değerleri girip <strong>Hesapla</strong> düğmesine basın.</p>
               </div>
             </div>
           </div>

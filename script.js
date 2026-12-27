@@ -2,6 +2,7 @@
   'use strict';
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEME_STORAGE_KEY = 'temel-devre-theme';
   var MIN_COUNT = 1;
   var MAX_COUNT = 20;
 
@@ -21,7 +22,8 @@
   ];
 
   var state = {
-    activePanel: 'sp', // 'sp' | 'ohm'
+    theme: 'light',
+    activePanel: 'sp', // 'sp' | 'ohm' | 'tn'
     count: 3,
     mode: 'series', // 'series' | 'parallel'
     resistors: [
@@ -131,6 +133,9 @@
   var dom = {};
 
   function cacheDom() {
+    dom.btnThemeToggle = document.getElementById('btn-theme-toggle');
+    dom.iconMoon = document.getElementById('icon-moon');
+    dom.iconSun = document.getElementById('icon-sun');
     dom.btnReset = document.getElementById('btn-reset');
     dom.inputCount = document.getElementById('input-count');
     dom.btnCountDec = document.getElementById('btn-count-dec');
@@ -535,7 +540,7 @@
     dom.resultRawOhms.textContent = '';
     dom.shortBanner.classList.add('hidden');
     dom.formulaContent.innerHTML =
-      'Direnç değerlerini girip <strong>Eşdeğer Direnci Hesapla</strong> düğmesine basın.';
+      '<p class="formula-placeholder">Direnç değerlerini girip <strong>Eşdeğer Direnci Hesapla</strong> düğmesine basın.</p>';
   }
 
   function symHtml(index) {
@@ -1504,7 +1509,7 @@
     dom.ohmWarnBanner.classList.add('hidden');
     dom.ohmWarnBanner.textContent = '';
     dom.ohmFormulaContent.innerHTML =
-      'Bilinen iki değeri girip <strong>Hesapla</strong> düğmesine basın.';
+      '<p class="formula-placeholder">Bilinen iki değeri girip <strong>Hesapla</strong> düğmesine basın.</p>';
   }
 
   function validateAndCalculateOhm(showErrors) {
@@ -2147,7 +2152,7 @@
     dom.tnWarnBanner.classList.add('hidden');
     dom.tnWarnBanner.textContent = '';
     dom.tnFormulaContent.innerHTML =
-      'Değerleri girip <strong>Hesapla</strong> düğmesine basın.';
+      '<p class="formula-placeholder">Değerleri girip <strong>Hesapla</strong> düğmesine basın.</p>';
   }
 
   function validateAndCalculateTn(showErrors) {
@@ -2518,7 +2523,44 @@
     renderTnSchematic();
   }
 
+  function applyTheme(theme) {
+    state.theme = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    var isDark = state.theme === 'dark';
+    if (dom.iconMoon) dom.iconMoon.classList.toggle('hidden', isDark);
+    if (dom.iconSun) dom.iconSun.classList.toggle('hidden', !isDark);
+    if (dom.btnThemeToggle) {
+      var label = isDark ? 'Açık Temaya Geç' : 'Koyu Temaya Geç';
+      dom.btnThemeToggle.title = label;
+      dom.btnThemeToggle.setAttribute('aria-label', label);
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, state.theme);
+    } catch (e) {
+      // file:// ortamında sessizce geç
+    }
+  }
+
+  function loadInitialTheme() {
+    try {
+      var saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved);
+        return;
+      }
+    } catch (e) {
+      // sessizce geç
+    }
+    applyTheme('light');
+  }
+
   function bindEvents() {
+    if (dom.btnThemeToggle) {
+      dom.btnThemeToggle.addEventListener('click', function () {
+        applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      });
+    }
+
     dom.btnReset.addEventListener('click', function () {
       if (state.activePanel === 'ohm') {
         resetOhmAll();
@@ -2766,6 +2808,7 @@
 
   function init() {
     cacheDom();
+    loadInitialTheme();
     bindEvents();
     updateQuickCountButtons();
     updateModeBadge();
