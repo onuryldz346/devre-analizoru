@@ -117,6 +117,7 @@ body {
 /* Sade Panel Sekme Çubuğu */
 .panel-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 4px;
   background: var(--surface);
@@ -1032,6 +1033,21 @@ body {
   stroke-width: 1.9;
 }
 
+/* Panel 4: Yıldız-Üçgen Ek Stilleri */
+.step-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.yd-row-hint {
+  margin-left: 52px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
 /* Mobil Uyum */
 @media (max-width: 820px) {
   .layout {
@@ -1041,7 +1057,7 @@ body {
   .panel-tabs {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .panel-tab {

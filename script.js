@@ -59,6 +59,21 @@
       hasCalculated: false,
       lastResult: null,
     },
+    yd: {
+      mode: 'delta-to-star', // 'delta-to-star' | 'star-to-delta'
+      delta: [
+        { raw: '', unit: 'Ω' },
+        { raw: '', unit: 'Ω' },
+        { raw: '', unit: 'Ω' },
+      ],
+      star: [
+        { raw: '', unit: 'Ω' },
+        { raw: '', unit: 'Ω' },
+        { raw: '', unit: 'Ω' },
+      ],
+      hasCalculated: false,
+      lastResult: null,
+    },
   };
 
   var TN_FIELD_META = {
@@ -164,9 +179,11 @@
     dom.tabBtnSp = document.getElementById('tab-btn-sp');
     dom.tabBtnOhm = document.getElementById('tab-btn-ohm');
     dom.tabBtnTn = document.getElementById('tab-btn-tn');
+    dom.tabBtnYd = document.getElementById('tab-btn-yd');
     dom.panelSp = document.getElementById('panel-sp');
     dom.panelOhm = document.getElementById('panel-ohm');
     dom.panelTn = document.getElementById('panel-tn');
+    dom.panelYd = document.getElementById('panel-yd');
 
     dom.ohmVarBtns = document.querySelectorAll('[data-ohm-var]');
     dom.ohmForm = document.getElementById('ohm-form');
@@ -223,6 +240,35 @@
       Rth: document.querySelector('[data-tn-out="Rth"]'),
       IN: document.querySelector('[data-tn-out="IN"]'),
     };
+
+    // Panel 4 (Yıldız-Üçgen)
+    dom.ydModeBtns = document.querySelectorAll('[data-yd-mode]');
+    dom.ydStepTitle = document.getElementById('yd-step-title');
+    dom.btnYdExample = document.getElementById('btn-yd-example');
+    dom.ydForm = document.getElementById('yd-form');
+    dom.ydInputsList = document.getElementById('yd-inputs-list');
+    dom.ydFormError = document.getElementById('yd-form-error');
+    dom.btnYdClear = document.getElementById('btn-yd-clear');
+    dom.ydModeBadge = document.getElementById('yd-mode-badge');
+    dom.ydWarnBanner = document.getElementById('yd-warn-banner');
+    dom.ydFormulaContent = document.getElementById('yd-formula-content');
+    dom.ydSchematicCaption = document.getElementById('yd-schematic-caption');
+    dom.ydSchematicContainer = document.getElementById('yd-schematic-container');
+    dom.ydBoxes = [
+      document.getElementById('yd-box-0'),
+      document.getElementById('yd-box-1'),
+      document.getElementById('yd-box-2'),
+    ];
+    dom.ydOutLabels = [
+      document.getElementById('yd-out-label-0'),
+      document.getElementById('yd-out-label-1'),
+      document.getElementById('yd-out-label-2'),
+    ];
+    dom.ydOutVals = [
+      document.getElementById('yd-val-0'),
+      document.getElementById('yd-val-1'),
+      document.getElementById('yd-val-2'),
+    ];
   }
 
   function escapeHtml(str) {
@@ -987,13 +1033,15 @@
      ========================================================================== */
 
   function setActivePanel(panelKey) {
-    var next = panelKey === 'ohm' || panelKey === 'tn' ? panelKey : 'sp';
+    var next =
+      panelKey === 'ohm' || panelKey === 'tn' || panelKey === 'yd' ? panelKey : 'sp';
     state.activePanel = next;
 
     var panels = [
       { key: 'sp', btn: dom.tabBtnSp, el: dom.panelSp },
       { key: 'ohm', btn: dom.tabBtnOhm, el: dom.panelOhm },
       { key: 'tn', btn: dom.tabBtnTn, el: dom.panelTn },
+      { key: 'yd', btn: dom.tabBtnYd, el: dom.panelYd },
     ];
 
     for (var i = 0; i < panels.length; i++) {
@@ -1010,6 +1058,8 @@
       renderOhmSchematic();
     } else if (next === 'tn') {
       renderTnSchematic();
+    } else if (next === 'yd') {
+      renderYdSchematic();
     }
   }
 
@@ -2523,6 +2573,609 @@
     renderTnSchematic();
   }
 
+  /* ==========================================================================
+     PANEL 4: Yıldız–Üçgen (Y–Δ / Δ–Y) Dönüştürücü
+     ========================================================================== */
+
+  function getYdItems() {
+    return state.yd.mode === 'delta-to-star' ? state.yd.delta : state.yd.star;
+  }
+
+  function formatOhmSquared(val) {
+    if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+    if (Math.abs(val) < 1e-12) return '0 Ω²';
+    var abs = Math.abs(val);
+    if (abs >= 1e12) return (val / 1e12).toFixed(2) + ' MΩ²';
+    if (abs >= 1e6) return (val / 1e6).toFixed(2) + ' kΩ²';
+    if (abs >= 100) {
+      return Math.abs(val - Math.round(val)) < 1e-6
+        ? String(Math.round(val)) + ' Ω²'
+        : val.toFixed(1) + ' Ω²';
+    }
+    return val.toFixed(2) + ' Ω²';
+  }
+
+  function setYdMode(mode) {
+    state.yd.mode = mode === 'star-to-delta' ? 'star-to-delta' : 'delta-to-star';
+    state.yd.hasCalculated = false;
+    state.yd.lastResult = null;
+    var isD2Y = state.yd.mode === 'delta-to-star';
+
+    for (var i = 0; i < dom.ydModeBtns.length; i++) {
+      var m = dom.ydModeBtns[i].getAttribute('data-yd-mode');
+      var active = m === state.yd.mode;
+      dom.ydModeBtns[i].classList.toggle('is-active', active);
+      dom.ydModeBtns[i].setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+
+    dom.ydStepTitle.textContent = isD2Y
+      ? 'Üçgen (Δ) direnç değerlerini girin'
+      : 'Yıldız (Y) direnç değerlerini girin';
+    dom.ydModeBadge.textContent = isD2Y ? 'Δ → Y' : 'Y → Δ';
+    dom.ydSchematicCaption.textContent = isD2Y
+      ? 'Üçgen (Δ) → Yıldız (Y) eşdeğeri'
+      : 'Yıldız (Y) → Üçgen (Δ) eşdeğeri';
+
+    var outLabels = isD2Y
+      ? [
+          tnSym('R', '1') + ' · A ucu',
+          tnSym('R', '2') + ' · B ucu',
+          tnSym('R', '3') + ' · C ucu',
+        ]
+      : [
+          tnSym('R', 'a') + ' · B–C arası',
+          tnSym('R', 'b') + ' · A–C arası',
+          tnSym('R', 'c') + ' · A–B arası',
+        ];
+    for (var j = 0; j < 3; j++) {
+      dom.ydOutLabels[j].innerHTML = outLabels[j];
+    }
+
+    renderYdInputs();
+    clearYdErrors();
+    resetYdResultDisplay();
+    renderYdSchematic();
+  }
+
+  function renderYdInputs() {
+    var isD2Y = state.yd.mode === 'delta-to-star';
+    var items = getYdItems();
+    var meta = isD2Y
+      ? [
+          { sub: 'a', hint: 'B–C arası (A ucunun karşısı)', placeholder: 'ör. 300' },
+          { sub: 'b', hint: 'A–C arası (B ucunun karşısı)', placeholder: 'ör. 300' },
+          { sub: 'c', hint: 'A–B arası (C ucunun karşısı)', placeholder: 'ör. 300' },
+        ]
+      : [
+          { sub: '1', hint: 'A ucuna bağlı kol', placeholder: 'ör. 100' },
+          { sub: '2', hint: 'B ucuna bağlı kol', placeholder: 'ör. 100' },
+          { sub: '3', hint: 'C ucuna bağlı kol', placeholder: 'ör. 100' },
+        ];
+
+    var html = [];
+    for (var i = 0; i < 3; i++) {
+      var item = items[i];
+      html.push(
+        '<div class="resistor-row">' +
+          '<div class="resistor-row-main">' +
+          '<label for="yd-in-' +
+          i +
+          '" class="resistor-label">' +
+          tnSym('R', meta[i].sub) +
+          '</label>' +
+          '<input type="text" inputmode="decimal" id="yd-in-' +
+          i +
+          '" class="resistor-input num-mono" data-yd-input="' +
+          i +
+          '" value="' +
+          escapeHtml(item.raw) +
+          '" placeholder="' +
+          meta[i].placeholder +
+          '" autocomplete="off" aria-label="R' +
+          meta[i].sub +
+          ' direnç değeri" />' +
+          '<select id="yd-unit-' +
+          i +
+          '" class="resistor-unit num-mono" data-yd-unit="' +
+          i +
+          '" aria-label="R' +
+          meta[i].sub +
+          ' direnç birimi">' +
+          '<option value="Ω"' +
+          (item.unit === 'Ω' ? ' selected' : '') +
+          '>Ω</option>' +
+          '<option value="kΩ"' +
+          (item.unit === 'kΩ' ? ' selected' : '') +
+          '>kΩ</option>' +
+          '<option value="MΩ"' +
+          (item.unit === 'MΩ' ? ' selected' : '') +
+          '>MΩ</option>' +
+          '</select>' +
+          '</div>' +
+          '<div class="yd-row-hint">' +
+          meta[i].hint +
+          '</div>' +
+          '<div class="row-error hidden" id="yd-err-' +
+          i +
+          '"></div>' +
+          '</div>'
+      );
+    }
+    dom.ydInputsList.innerHTML = html.join('');
+  }
+
+  function clearYdErrors() {
+    dom.ydFormError.classList.add('hidden');
+    dom.ydFormError.textContent = '';
+    for (var i = 0; i < 3; i++) {
+      var inp = document.getElementById('yd-in-' + i);
+      var err = document.getElementById('yd-err-' + i);
+      if (inp) inp.classList.remove('is-invalid');
+      if (err) {
+        err.textContent = '';
+        err.classList.add('hidden');
+      }
+    }
+  }
+
+  function resetYdResultDisplay() {
+    for (var i = 0; i < 3; i++) {
+      dom.ydOutVals[i].textContent = '—';
+      dom.ydBoxes[i].classList.remove('is-computed');
+      dom.ydBoxes[i].classList.remove('is-warn');
+    }
+    dom.ydWarnBanner.classList.add('hidden');
+    dom.ydWarnBanner.textContent = '';
+    dom.ydFormulaContent.innerHTML =
+      '<p class="formula-placeholder">3 direnç değerini girip <strong>Dönüştür ve Hesapla</strong> düğmesine basın.</p>';
+  }
+
+  function solveStarDelta(mode, ohmsArr) {
+    var a = ohmsArr[0];
+    var b = ohmsArr[1];
+    var c = ohmsArr[2];
+    var fr = function (x) {
+      return '<span class="num-mono">' + escapeHtml(formatOhms(x)) + '</span>';
+    };
+
+    if (mode === 'delta-to-star') {
+      var sum = a + b + c;
+      var isZeroSum = sum === 0;
+      var r1 = isZeroSum ? 0 : (b * c) / sum;
+      var r2 = isZeroSum ? 0 : (a * c) / sum;
+      var r3 = isZeroSum ? 0 : (a * b) / sum;
+
+      var formulasD2Y = [
+        '<div class="math-line">' +
+          tnSym('R', 'top') +
+          ' <span class="math-op">=</span> ' +
+          tnSym('R', 'a') +
+          ' <span class="math-op">+</span> ' +
+          tnSym('R', 'b') +
+          ' <span class="math-op">+</span> ' +
+          tnSym('R', 'c') +
+          ' <span class="math-op">=</span> ' +
+          fr(a) +
+          ' <span class="math-op">+</span> ' +
+          fr(b) +
+          ' <span class="math-op">+</span> ' +
+          fr(c) +
+          ' <span class="math-op">=</span> <strong>' +
+          fr(sum) +
+          '</strong></div>',
+      ];
+
+      if (isZeroSum) {
+        formulasD2Y.push(
+          '<div class="math-line">' +
+            tnSym('R', '1') +
+            ' <span class="math-op">=</span> ' +
+            tnSym('R', '2') +
+            ' <span class="math-op">=</span> ' +
+            tnSym('R', '3') +
+            ' <span class="math-op">=</span> <strong class="num-mono">0 Ω</strong></div>'
+        );
+      } else {
+        formulasD2Y.push(
+          '<div class="math-line">' +
+            tnSym('R', '1') +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(tnSym('R', 'b') + ' <span class="math-op">·</span> ' + tnSym('R', 'c'), tnSym('R', 'top')) +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(fr(b) + ' <span class="math-op">·</span> ' + fr(c), fr(sum)) +
+            ' <span class="math-op">=</span> <strong>' +
+            fr(r1) +
+            '</strong></div>'
+        );
+        formulasD2Y.push(
+          '<div class="math-line">' +
+            tnSym('R', '2') +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(tnSym('R', 'a') + ' <span class="math-op">·</span> ' + tnSym('R', 'c'), tnSym('R', 'top')) +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(fr(a) + ' <span class="math-op">·</span> ' + fr(c), fr(sum)) +
+            ' <span class="math-op">=</span> <strong>' +
+            fr(r2) +
+            '</strong></div>'
+        );
+        formulasD2Y.push(
+          '<div class="math-line">' +
+            tnSym('R', '3') +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(tnSym('R', 'a') + ' <span class="math-op">·</span> ' + tnSym('R', 'b'), tnSym('R', 'top')) +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(fr(a) + ' <span class="math-op">·</span> ' + fr(b), fr(sum)) +
+            ' <span class="math-op">=</span> <strong>' +
+            fr(r3) +
+            '</strong></div>'
+        );
+      }
+
+      return {
+        mode: mode,
+        inputs: [a, b, c],
+        outputs: [
+          { ohms: r1, isZeroDiv: false, text: formatOhms(r1) },
+          { ohms: r2, isZeroDiv: false, text: formatOhms(r2) },
+          { ohms: r3, isZeroDiv: false, text: formatOhms(r3) },
+        ],
+        warning: isZeroSum
+          ? 'Üçgen kollarının toplamı 0 Ω (kısa devre): tüm eşdeğer yıldız kolları 0 Ω olarak hesaplandı.'
+          : '',
+        formulasHtml: formulasD2Y.join(''),
+      };
+    }
+
+    // Yıldız -> Üçgen (Y -> Δ)
+    var s = a * b + b * c + c * a;
+    var sTxt = '<span class="num-mono">' + escapeHtml(formatOhmSquared(s)) + '</span>';
+    var outs = [];
+    var zeroNames = [];
+    var subs = ['a', 'b', 'c'];
+    var inSubs = ['1', '2', '3'];
+    var formulasY2D = [
+      '<div class="math-line">' +
+        tnSym('S', '') +
+        ' <span class="math-op">=</span> ' +
+        tnSym('R', '1') +
+        '·' +
+        tnSym('R', '2') +
+        ' <span class="math-op">+</span> ' +
+        tnSym('R', '2') +
+        '·' +
+        tnSym('R', '3') +
+        ' <span class="math-op">+</span> ' +
+        tnSym('R', '3') +
+        '·' +
+        tnSym('R', '1') +
+        ' <span class="math-op">=</span> <strong>' +
+        sTxt +
+        '</strong></div>',
+    ];
+
+    for (var i = 0; i < 3; i++) {
+      var denom = ohmsArr[i];
+      if (denom === 0) {
+        zeroNames.push('R' + inSubs[i]);
+        outs.push({ ohms: null, isZeroDiv: true, text: 'Kısa Devre (÷0)' });
+        formulasY2D.push(
+          '<div class="math-line">' +
+            tnSym('R', subs[i]) +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(tnSym('S', ''), tnSym('R', inSubs[i])) +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(sTxt, fr(0)) +
+            ' <span class="math-op">→</span> <strong>Kısa Devre (÷0)</strong></div>'
+        );
+      } else {
+        var val = s / denom;
+        outs.push({ ohms: val, isZeroDiv: false, text: formatOhms(val) });
+        formulasY2D.push(
+          '<div class="math-line">' +
+            tnSym('R', subs[i]) +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(tnSym('S', ''), tnSym('R', inSubs[i])) +
+            ' <span class="math-op">=</span> ' +
+            fracHtml(sTxt, fr(denom)) +
+            ' <span class="math-op">=</span> <strong>' +
+            fr(val) +
+            '</strong></div>'
+        );
+      }
+    }
+
+    return {
+      mode: mode,
+      inputs: [a, b, c],
+      outputs: outs,
+      warning:
+        zeroNames.length > 0
+          ? 'Kısa Devre Uyarısı: Yıldız kollarından ' +
+            zeroNames.join(', ') +
+            ' = 0 Ω olduğu için sıfıra bölme engellendi.'
+          : '',
+      formulasHtml: formulasY2D.join(''),
+    };
+  }
+
+  function validateAndCalculateYd(showErrors) {
+    if (showErrors) clearYdErrors();
+    var items = getYdItems();
+    var ohmsList = [];
+    var firstInvalid = null;
+    var hasError = false;
+
+    for (var i = 0; i < 3; i++) {
+      var parsed = parseResistorEntry(items[i].raw, items[i].unit);
+      if (!parsed.ok) {
+        hasError = true;
+        if (showErrors) {
+          var inp = document.getElementById('yd-in-' + i);
+          var err = document.getElementById('yd-err-' + i);
+          if (inp) {
+            inp.classList.add('is-invalid');
+            if (!firstInvalid) firstInvalid = inp;
+          }
+          if (err) {
+            err.textContent = parsed.error;
+            err.classList.remove('hidden');
+          }
+        }
+      } else {
+        ohmsList.push(parsed.ohms);
+      }
+    }
+
+    if (hasError) {
+      if (showErrors) {
+        dom.ydFormError.textContent = 'Dönüşüm için lütfen 3 direnç değerini de geçerli sayılarla girin.';
+        dom.ydFormError.classList.remove('hidden');
+        if (firstInvalid) firstInvalid.focus();
+      }
+      return false;
+    }
+
+    state.yd.hasCalculated = true;
+    var res = solveStarDelta(state.yd.mode, ohmsList);
+    state.yd.lastResult = res;
+
+    for (var j = 0; j < 3; j++) {
+      var out = res.outputs[j];
+      dom.ydOutVals[j].textContent = out.text;
+      dom.ydBoxes[j].classList.toggle('is-computed', !out.isZeroDiv);
+      dom.ydBoxes[j].classList.toggle('is-warn', Boolean(out.isZeroDiv));
+    }
+
+    if (res.warning) {
+      dom.ydWarnBanner.textContent = res.warning;
+      dom.ydWarnBanner.classList.remove('hidden');
+    } else {
+      dom.ydWarnBanner.classList.add('hidden');
+      dom.ydWarnBanner.textContent = '';
+    }
+
+    dom.ydFormulaContent.innerHTML = res.formulasHtml;
+    renderYdSchematic();
+    return true;
+  }
+
+  function tryAutoRecalculateYd() {
+    var items = getYdItems();
+    for (var i = 0; i < 3; i++) {
+      if (!parseResistorEntry(items[i].raw, items[i].unit).ok) {
+        state.yd.lastResult = null;
+        resetYdResultDisplay();
+        return;
+      }
+    }
+    validateAndCalculateYd(false);
+  }
+
+  function drawYdOrientedResistor(parent, x1, y1, x2, y2, isShort, isWarn) {
+    var dx = x2 - x1;
+    var dy = y2 - y1;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    var angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    var bodyLen = Math.min(54, Math.max(34, len - 28));
+    var halfLen = len / 2;
+    var bs = -bodyLen / 2;
+    var be = bodyLen / 2;
+    var mx = (x1 + x2) / 2;
+    var my = (y1 + y2) / 2;
+
+    var g = svgEl('g', {
+      transform: 'translate(' + mx.toFixed(2) + ',' + my.toFixed(2) + ') rotate(' + angle.toFixed(2) + ')',
+    });
+    g.appendChild(svgEl('line', { x1: -halfLen, y1: 0, x2: bs, y2: 0, class: 'svg-wire' }));
+    g.appendChild(svgEl('line', { x1: be, y1: 0, x2: halfLen, y2: 0, class: 'svg-wire' }));
+    g.appendChild(
+      svgEl('rect', {
+        x: bs,
+        y: -7.5,
+        width: bodyLen,
+        height: 15,
+        rx: 2,
+        class: isShort || isWarn ? 'svg-resistor-body is-short' : 'svg-resistor-body',
+      })
+    );
+    if (isShort) {
+      g.appendChild(svgEl('line', { x1: bs + 3, y1: 0, x2: be - 3, y2: 0, class: 'svg-short-line' }));
+    }
+    parent.appendChild(g);
+  }
+
+  function drawYdDeltaSide(svg, cx, cy, title, vals, isOutput) {
+    svg.appendChild(svgEl('text', { x: cx, y: 20, 'text-anchor': 'middle', class: 'svg-panel-title' }, title));
+
+    var ax = cx;
+    var ay = cy - 72;
+    var bx = cx - 88;
+    var by = cy + 62;
+    var cxPt = cx + 88;
+    var cyPt = cy + 62;
+
+    // Rc (A-B), Rb (A-C), Ra (B-C)
+    drawYdOrientedResistor(svg, bx, by, ax, ay, vals[2].isShort, vals[2].isZeroDiv);
+    drawYdOrientedResistor(svg, ax, ay, cxPt, cyPt, vals[1].isShort, vals[1].isZeroDiv);
+    drawYdOrientedResistor(svg, bx, by, cxPt, cyPt, vals[0].isShort, vals[0].isZeroDiv);
+
+    svg.appendChild(svgEl('circle', { cx: ax, cy: ay, r: 3.2, class: 'svg-junction' }));
+    svg.appendChild(svgEl('circle', { cx: bx, cy: by, r: 3.2, class: 'svg-junction' }));
+    svg.appendChild(svgEl('circle', { cx: cxPt, cy: cyPt, r: 3.2, class: 'svg-junction' }));
+
+    // A, B, C uçları
+    svg.appendChild(svgEl('line', { x1: ax, y1: ay, x2: ax, y2: ay - 22, class: 'svg-wire' }));
+    svg.appendChild(svgEl('circle', { cx: ax, cy: ay - 22, r: 4.2, class: 'svg-terminal' }));
+    svg.appendChild(svgEl('text', { x: ax + 11, y: ay - 18, 'text-anchor': 'start', class: 'svg-terminal-text' }, 'A'));
+
+    svg.appendChild(svgEl('line', { x1: bx, y1: by, x2: bx - 20, y2: by + 12, class: 'svg-wire' }));
+    svg.appendChild(svgEl('circle', { cx: bx - 20, cy: by + 12, r: 4.2, class: 'svg-terminal' }));
+    svg.appendChild(svgEl('text', { x: bx - 31, y: by + 17, 'text-anchor': 'end', class: 'svg-terminal-text' }, 'B'));
+
+    svg.appendChild(svgEl('line', { x1: cxPt, y1: cyPt, x2: cxPt + 20, y2: cyPt + 12, class: 'svg-wire' }));
+    svg.appendChild(svgEl('circle', { cx: cxPt + 20, cy: cyPt + 12, r: 4.2, class: 'svg-terminal' }));
+    svg.appendChild(svgEl('text', { x: cxPt + 31, y: cyPt + 17, 'text-anchor': 'start', class: 'svg-terminal-text' }, 'C'));
+
+    var valCls = isOutput ? 'svg-current-text' : 'svg-resistor-val';
+    svg.appendChild(svgSymText(cx - 62, cy - 10, 'end', 'R', 'c'));
+    svg.appendChild(svgEl('text', { x: cx - 62, y: cy + 6, 'text-anchor': 'end', class: vals[2].isZeroDiv ? 'svg-resistor-val is-short' : valCls }, vals[2].text));
+
+    svg.appendChild(svgSymText(cx + 62, cy - 10, 'start', 'R', 'b'));
+    svg.appendChild(svgEl('text', { x: cx + 62, y: cy + 6, 'text-anchor': 'start', class: vals[1].isZeroDiv ? 'svg-resistor-val is-short' : valCls }, vals[1].text));
+
+    svg.appendChild(svgSymText(cx, by + 24, 'middle', 'R', 'a'));
+    svg.appendChild(svgEl('text', { x: cx, y: by + 40, 'text-anchor': 'middle', class: vals[0].isZeroDiv ? 'svg-resistor-val is-short' : valCls }, vals[0].text));
+  }
+
+  function drawYdStarSide(svg, cx, cy, title, vals, isOutput) {
+    svg.appendChild(svgEl('text', { x: cx, y: 20, 'text-anchor': 'middle', class: 'svg-panel-title' }, title));
+
+    var nx = cx;
+    var ny = cy + 12;
+    var ax = cx;
+    var ay = cy - 94;
+    var bx = cx - 106;
+    var by = cy + 74;
+    var cxPt = cx + 106;
+    var cyPt = cy + 74;
+
+    drawYdOrientedResistor(svg, nx, ny, ax, ay, vals[0].isShort, vals[0].isZeroDiv);
+    drawYdOrientedResistor(svg, bx, by, nx, ny, vals[1].isShort, vals[1].isZeroDiv);
+    drawYdOrientedResistor(svg, nx, ny, cxPt, cyPt, vals[2].isShort, vals[2].isZeroDiv);
+
+    svg.appendChild(svgEl('circle', { cx: nx, cy: ny, r: 3.4, class: 'svg-junction' }));
+    svg.appendChild(svgEl('circle', { cx: ax, cy: ay, r: 4.2, class: 'svg-terminal' }));
+    svg.appendChild(svgEl('text', { x: ax + 11, y: ay + 4, 'text-anchor': 'start', class: 'svg-terminal-text' }, 'A'));
+    svg.appendChild(svgEl('circle', { cx: bx, cy: by, r: 4.2, class: 'svg-terminal' }));
+    svg.appendChild(svgEl('text', { x: bx - 11, y: by + 5, 'text-anchor': 'end', class: 'svg-terminal-text' }, 'B'));
+    svg.appendChild(svgEl('circle', { cx: cxPt, cy: cyPt, r: 4.2, class: 'svg-terminal' }));
+    svg.appendChild(svgEl('text', { x: cxPt + 11, y: cyPt + 5, 'text-anchor': 'start', class: 'svg-terminal-text' }, 'C'));
+
+    var valCls = isOutput ? 'svg-current-text' : 'svg-resistor-val';
+    svg.appendChild(svgSymText(nx + 16, cy - 42, 'start', 'R', '1'));
+    svg.appendChild(svgEl('text', { x: nx + 16, y: cy - 26, 'text-anchor': 'start', class: valCls }, vals[0].text));
+
+    svg.appendChild(svgSymText(cx - 48, cy + 84, 'middle', 'R', '2'));
+    svg.appendChild(svgEl('text', { x: cx - 48, y: cy + 100, 'text-anchor': 'middle', class: valCls }, vals[1].text));
+
+    svg.appendChild(svgSymText(cx + 48, cy + 84, 'middle', 'R', '3'));
+    svg.appendChild(svgEl('text', { x: cx + 48, y: cy + 100, 'text-anchor': 'middle', class: valCls }, vals[2].text));
+  }
+
+  function renderYdSchematic() {
+    if (!dom.ydSchematicContainer) return;
+    dom.ydSchematicContainer.innerHTML = '';
+
+    var isD2Y = state.yd.mode === 'delta-to-star';
+    var items = getYdItems();
+    var res = state.yd.lastResult;
+
+    var inDisp = items.map(function (it) {
+      var p = parseResistorEntry(it.raw, it.unit);
+      if (!p.ok) return { text: '?', isShort: false, isZeroDiv: false };
+      return { text: formatOhms(p.ohms), isShort: p.ohms === 0, isZeroDiv: false };
+    });
+
+    var outDisp = res
+      ? res.outputs.map(function (o) {
+          return { text: o.text, isShort: o.ohms === 0, isZeroDiv: Boolean(o.isZeroDiv) };
+        })
+      : [
+          { text: '?', isShort: false, isZeroDiv: false },
+          { text: '?', isShort: false, isZeroDiv: false },
+          { text: '?', isShort: false, isZeroDiv: false },
+        ];
+
+    var w = 680;
+    var h = 266;
+    var cy = 148;
+    var svg = svgEl('svg', {
+      xmlns: SVG_NS,
+      viewBox: '0 0 ' + w + ' ' + h,
+      width: w,
+      height: h,
+      class: 'schematic-svg',
+      role: 'img',
+      'aria-label': 'Yıldız-Üçgen eşdeğer devre şeması',
+    });
+
+    if (isD2Y) {
+      drawYdDeltaSide(svg, 168, cy, 'GİRİŞ · ÜÇGEN (Δ)', inDisp, false);
+      drawYdStarSide(svg, 512, cy, 'EŞDEĞER · YILDIZ (Y)', outDisp, true);
+    } else {
+      drawYdStarSide(svg, 168, cy, 'GİRİŞ · YILDIZ (Y)', inDisp, false);
+      drawYdDeltaSide(svg, 512, cy, 'EŞDEĞER · ÜÇGEN (Δ)', outDisp, true);
+    }
+
+    svg.appendChild(
+      svgEl('text', { x: 340, y: cy - 12, 'text-anchor': 'middle', class: 'svg-current-text' }, isD2Y ? 'Δ → Y' : 'Y → Δ')
+    );
+    svg.appendChild(
+      svgEl('text', { x: 340, y: cy + 12, 'text-anchor': 'middle', class: 'svg-current-text', 'font-size': '20' }, '→')
+    );
+
+    dom.ydSchematicContainer.appendChild(svg);
+  }
+
+  function fillYdExample() {
+    var val = state.yd.mode === 'delta-to-star' ? '300' : '100';
+    var items = getYdItems();
+    for (var i = 0; i < 3; i++) {
+      items[i].raw = val;
+      items[i].unit = 'Ω';
+    }
+    renderYdInputs();
+    validateAndCalculateYd(true);
+  }
+
+  function resetYdAll() {
+    state.yd.delta = [
+      { raw: '', unit: 'Ω' },
+      { raw: '', unit: 'Ω' },
+      { raw: '', unit: 'Ω' },
+    ];
+    state.yd.star = [
+      { raw: '', unit: 'Ω' },
+      { raw: '', unit: 'Ω' },
+      { raw: '', unit: 'Ω' },
+    ];
+    setYdMode('delta-to-star');
+  }
+
+  function clearYdOnlyValues() {
+    var items = getYdItems();
+    for (var i = 0; i < 3; i++) {
+      items[i].raw = '';
+      items[i].unit = 'Ω';
+    }
+    state.yd.hasCalculated = false;
+    state.yd.lastResult = null;
+    renderYdInputs();
+    clearYdErrors();
+    resetYdResultDisplay();
+    renderYdSchematic();
+  }
+
   function applyTheme(theme) {
     state.theme = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', state.theme);
@@ -2566,6 +3219,8 @@
         resetOhmAll();
       } else if (state.activePanel === 'tn') {
         resetTnAll();
+      } else if (state.activePanel === 'yd') {
+        resetYdAll();
       } else {
         resetAll();
       }
@@ -2581,6 +3236,9 @@
     });
     dom.tabBtnTn.addEventListener('click', function () {
       setActivePanel('tn');
+    });
+    dom.tabBtnYd.addEventListener('click', function () {
+      setActivePanel('yd');
     });
 
     dom.btnCountDec.addEventListener('click', function () {
@@ -2804,6 +3462,66 @@
     });
 
     dom.btnTnClear.addEventListener('click', clearTnOnlyValues);
+
+    // Panel 4: Yıldız–Üçgen olayları
+    for (var y = 0; y < dom.ydModeBtns.length; y++) {
+      dom.ydModeBtns[y].addEventListener('click', function () {
+        setYdMode(this.getAttribute('data-yd-mode'));
+      });
+    }
+
+    dom.btnYdExample.addEventListener('click', fillYdExample);
+    dom.btnYdClear.addEventListener('click', clearYdOnlyValues);
+
+    dom.ydInputsList.addEventListener('input', function (ev) {
+      var idxAttr = ev.target.getAttribute('data-yd-input');
+      if (idxAttr === null) return;
+      var idx = parseInt(idxAttr, 10);
+      var items = getYdItems();
+      if (!items[idx]) return;
+      items[idx].raw = ev.target.value;
+
+      var parsed = parseResistorEntry(ev.target.value, items[idx].unit);
+      var errEl = document.getElementById('yd-err-' + idx);
+      if (parsed.ok) {
+        ev.target.classList.remove('is-invalid');
+        if (errEl) {
+          errEl.textContent = '';
+          errEl.classList.add('hidden');
+        }
+      } else if (ev.target.value.trim().charAt(0) === '-') {
+        ev.target.classList.add('is-invalid');
+        if (errEl) {
+          errEl.textContent = 'Negatif direnç değeri girilemez.';
+          errEl.classList.remove('hidden');
+        }
+      }
+
+      if (state.yd.hasCalculated) {
+        tryAutoRecalculateYd();
+      } else {
+        renderYdSchematic();
+      }
+    });
+
+    dom.ydInputsList.addEventListener('change', function (ev) {
+      var idxAttr = ev.target.getAttribute('data-yd-unit');
+      if (idxAttr === null) return;
+      var idx = parseInt(idxAttr, 10);
+      var items = getYdItems();
+      if (!items[idx]) return;
+      items[idx].unit = ev.target.value;
+      if (state.yd.hasCalculated) {
+        tryAutoRecalculateYd();
+      } else {
+        renderYdSchematic();
+      }
+    });
+
+    dom.ydForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      validateAndCalculateYd(true);
+    });
   }
 
   function init() {
@@ -2818,6 +3536,7 @@
     renderOhmInputs();
     renderOhmSchematic();
     setTnMode('th-to-no');
+    setYdMode('delta-to-star');
     setActivePanel('sp');
   }
 

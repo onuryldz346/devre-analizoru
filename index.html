@@ -6,7 +6,7 @@
     <title>Temel Devre Hesaplayıcı</title>
     <meta
       name="description"
-      content="Seri–Paralel Direnç, Ohm Yasası (V·I·R·P) ve Thévenin–Norton hesaplamaları — adım adım formüller ve canlı devre şemaları."
+      content="Seri–Paralel Direnç, Ohm Yasası, Thévenin–Norton ve Yıldız–Üçgen hesaplamaları — adım adım formüller ve canlı devre şemaları."
     />
     <meta name="theme-color" content="#1d4ed8" />
 
@@ -25,7 +25,7 @@
     <meta property="og:title" content="Temel Devre Hesaplayıcı" />
     <meta
       property="og:description"
-      content="Seri–Paralel Direnç, Ohm Yasası (V·I·R·P) ve Thévenin–Norton hesaplamaları — adım adım formüller ve canlı devre şemaları."
+      content="Seri–Paralel Direnç, Ohm Yasası, Thévenin–Norton ve Yıldız–Üçgen hesaplamaları — adım adım formüller ve canlı devre şemaları."
     />
     <meta property="og:url" content="https://onuryldz346.github.io/devre-analizoru/" />
     <meta property="og:image" content="https://onuryldz346.github.io/devre-analizoru/preview.png" />
@@ -35,7 +35,7 @@
     <meta name="twitter:title" content="Temel Devre Hesaplayıcı" />
     <meta
       name="twitter:description"
-      content="Seri–Paralel Direnç, Ohm Yasası (V·I·R·P) ve Thévenin–Norton hesaplamaları — adım adım formüller ve canlı devre şemaları."
+      content="Seri–Paralel Direnç, Ohm Yasası, Thévenin–Norton ve Yıldız–Üçgen hesaplamaları — adım adım formüller ve canlı devre şemaları."
     />
     <meta name="twitter:image" content="https://onuryldz346.github.io/devre-analizoru/preview.png" />
 
@@ -97,7 +97,7 @@
           aria-controls="panel-ohm"
           data-panel="ohm"
         >
-          Ohm Yasası (V · I · R · P)
+          Ohm Yasası
         </button>
         <button
           type="button"
@@ -109,6 +109,17 @@
           data-panel="tn"
         >
           Thévenin–Norton
+        </button>
+        <button
+          type="button"
+          id="tab-btn-yd"
+          class="panel-tab"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-yd"
+          data-panel="yd"
+        >
+          Yıldız–Üçgen
         </button>
       </nav>
 
@@ -176,7 +187,6 @@
                   </svg>
                 </span>
                 <span class="mode-title">Seri Bağlantı</span>
-                <span class="mode-sub">Uç uca tek hat</span>
               </button>
 
               <button
@@ -202,7 +212,6 @@
                   </svg>
                 </span>
                 <span class="mode-title">Paralel Bağlantı</span>
-                <span class="mode-sub">İki düğüm arası kollar</span>
               </button>
             </div>
           </div>
@@ -545,6 +554,121 @@
               <span id="tn-schematic-caption" class="schematic-caption">Thévenin ⇄ Norton eşdeğeri</span>
             </div>
             <div id="tn-schematic-container" class="schematic-container"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- PANEL 4: Yıldız–Üçgen (Y–Δ / Δ–Y) Dönüştürücü (Aynı 2 Sütunlu Sade Format) -->
+      <main id="panel-yd" class="layout hidden" role="tabpanel" aria-labelledby="tab-btn-yd">
+        <!-- SOL KART: 2 Basit Adım -->
+        <section class="card form-card" aria-label="Yıldız-Üçgen Giriş Formu">
+          <!-- Adım 1: Dönüşüm Yönü -->
+          <div class="step-block">
+            <div class="step-label">
+              <span class="step-badge">1</span>
+              <span>Dönüşüm yönünü seçin</span>
+            </div>
+
+            <div class="mode-grid" role="radiogroup" aria-label="Yıldız-Üçgen dönüşüm yönü">
+              <button
+                type="button"
+                id="btn-yd-d2y"
+                class="mode-card is-active"
+                role="radio"
+                aria-checked="true"
+                data-yd-mode="delta-to-star"
+              >
+                <span class="mode-title">Üçgen → Yıldız</span>
+                <span class="mode-sub num-mono">Δ → Y</span>
+              </button>
+              <button
+                type="button"
+                id="btn-yd-y2d"
+                class="mode-card"
+                role="radio"
+                aria-checked="false"
+                data-yd-mode="star-to-delta"
+              >
+                <span class="mode-title">Yıldız → Üçgen</span>
+                <span class="mode-sub num-mono">Y → Δ</span>
+              </button>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <!-- Adım 2: 3 Direnç Değeri -->
+          <form id="yd-form" class="step-block" novalidate>
+            <div class="step-label-row">
+              <div class="step-label">
+                <span class="step-badge">2</span>
+                <span id="yd-step-title">Üçgen (Δ) direnç değerlerini girin</span>
+              </div>
+              <button type="button" id="btn-yd-example" class="btn btn-ghost btn-sm" title="Dengeli 300 Ω / 100 Ω örneğini doldur">
+                Örnek Doldur
+              </button>
+            </div>
+
+            <div id="yd-inputs-list" class="resistor-list"></div>
+
+            <div id="yd-form-error" class="form-alert hidden" role="alert"></div>
+
+            <div class="form-actions">
+              <button type="submit" id="btn-yd-calculate" class="btn btn-primary">
+                Dönüştür ve Hesapla
+              </button>
+              <button type="button" id="btn-yd-clear" class="btn btn-ghost">
+                Değerleri Sıfırla
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- SAĞ KART: Sonuçlar, Formüller ve Yan Yana Δ ⇄ Y SVG -->
+        <section class="right-column" aria-label="Yıldız-Üçgen Sonuçları ve Şeması">
+          <div class="card result-card" aria-live="polite">
+            <div class="result-top">
+              <div class="result-kicker">EŞDEĞER DİRENÇLER</div>
+              <span id="yd-mode-badge" class="mode-pill">Δ → Y</span>
+            </div>
+
+            <div class="tn-result-grid">
+              <div class="ohm-metric-box" id="yd-box-0">
+                <span id="yd-out-label-0" class="ohm-metric-label">
+                  <span class="math-sym"><var class="math-var">R</var><sub class="math-sub">1</sub></span> · A ucu
+                </span>
+                <strong id="yd-val-0" class="ohm-metric-val num-mono">—</strong>
+              </div>
+              <div class="ohm-metric-box" id="yd-box-1">
+                <span id="yd-out-label-1" class="ohm-metric-label">
+                  <span class="math-sym"><var class="math-var">R</var><sub class="math-sub">2</sub></span> · B ucu
+                </span>
+                <strong id="yd-val-1" class="ohm-metric-val num-mono">—</strong>
+              </div>
+              <div class="ohm-metric-box" id="yd-box-2">
+                <span id="yd-out-label-2" class="ohm-metric-label">
+                  <span class="math-sym"><var class="math-var">R</var><sub class="math-sub">3</sub></span> · C ucu
+                </span>
+                <strong id="yd-val-2" class="ohm-metric-val num-mono">—</strong>
+              </div>
+            </div>
+
+            <div id="yd-warn-banner" class="short-banner hidden" role="status"></div>
+
+            <div class="formula-box">
+              <div class="formula-title">Hesaplama Formülleri</div>
+              <div id="yd-formula-content" class="formula-content">
+                <p class="formula-placeholder">3 direnç değerini girip <strong>Dönüştür ve Hesapla</strong> düğmesine basın.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card schematic-card">
+            <div class="schematic-header">
+              <h2>Eşdeğer Devre Şeması</h2>
+              <span id="yd-schematic-caption" class="schematic-caption">Üçgen (Δ) → Yıldız (Y) eşdeğeri</span>
+            </div>
+            <div id="yd-schematic-container" class="schematic-container"></div>
           </div>
         </section>
       </main>
