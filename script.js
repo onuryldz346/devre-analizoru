@@ -44,6 +44,17 @@
       hasCalculated: false,
       lastResult: null,
     },
+    div: {
+      mode: 'voltage', // 'voltage' | 'current'
+      values: {
+        Vs: { raw: '', unit: 'V' },
+        Is: { raw: '', unit: 'mA' },
+        R1: { raw: '', unit: 'Ω' },
+        R2: { raw: '', unit: 'Ω' },
+      },
+      hasCalculated: false,
+      lastResult: null,
+    },
     tn: {
       mode: 'th-to-no', // 'th-to-no' | 'no-to-th' | 'from-circuit'
       values: {
@@ -178,10 +189,12 @@
     // Sekme çubuğu ve Panel 2 (Ohm Yasası)
     dom.tabBtnSp = document.getElementById('tab-btn-sp');
     dom.tabBtnOhm = document.getElementById('tab-btn-ohm');
+    dom.tabBtnDiv = document.getElementById('tab-btn-div');
     dom.tabBtnTn = document.getElementById('tab-btn-tn');
     dom.tabBtnYd = document.getElementById('tab-btn-yd');
     dom.panelSp = document.getElementById('panel-sp');
     dom.panelOhm = document.getElementById('panel-ohm');
+    dom.panelDiv = document.getElementById('panel-div');
     dom.panelTn = document.getElementById('panel-tn');
     dom.panelYd = document.getElementById('panel-yd');
 
@@ -210,6 +223,34 @@
       R: document.querySelector('[data-ohm-out="R"]'),
       P: document.querySelector('[data-ohm-out="P"]'),
     };
+
+    // Panel: Gerilim-Akım Bölücü
+    dom.divModeBtns = document.querySelectorAll('[data-div-mode]');
+    dom.divStepTitle = document.getElementById('div-step-title');
+    dom.divForm = document.getElementById('div-form');
+    dom.divInputsList = document.getElementById('div-inputs-list');
+    dom.divFormError = document.getElementById('div-form-error');
+    dom.btnDivClear = document.getElementById('btn-div-clear');
+    dom.divModeBadge = document.getElementById('div-mode-badge');
+    dom.divWarnBanner = document.getElementById('div-warn-banner');
+    dom.divFormulaContent = document.getElementById('div-formula-content');
+    dom.divSchematicCaption = document.getElementById('div-schematic-caption');
+    dom.divSchematicContainer = document.getElementById('div-schematic-container');
+    dom.divBoxes = [
+      document.getElementById('div-box-0'),
+      document.getElementById('div-box-1'),
+      document.getElementById('div-box-2'),
+    ];
+    dom.divOutLabels = [
+      document.getElementById('div-out-label-0'),
+      document.getElementById('div-out-label-1'),
+      document.getElementById('div-out-label-2'),
+    ];
+    dom.divOutVals = [
+      document.getElementById('div-val-0'),
+      document.getElementById('div-val-1'),
+      document.getElementById('div-val-2'),
+    ];
 
     // Panel 3 (Thévenin-Norton)
     dom.tnModeBtns = document.querySelectorAll('[data-tn-mode]');
@@ -244,7 +285,6 @@
     // Panel 4 (Yıldız-Üçgen)
     dom.ydModeBtns = document.querySelectorAll('[data-yd-mode]');
     dom.ydStepTitle = document.getElementById('yd-step-title');
-    dom.btnYdExample = document.getElementById('btn-yd-example');
     dom.ydForm = document.getElementById('yd-form');
     dom.ydInputsList = document.getElementById('yd-inputs-list');
     dom.ydFormError = document.getElementById('yd-form-error');
@@ -1034,12 +1074,15 @@
 
   function setActivePanel(panelKey) {
     var next =
-      panelKey === 'ohm' || panelKey === 'tn' || panelKey === 'yd' ? panelKey : 'sp';
+      panelKey === 'ohm' || panelKey === 'div' || panelKey === 'tn' || panelKey === 'yd'
+        ? panelKey
+        : 'sp';
     state.activePanel = next;
 
     var panels = [
       { key: 'sp', btn: dom.tabBtnSp, el: dom.panelSp },
       { key: 'ohm', btn: dom.tabBtnOhm, el: dom.panelOhm },
+      { key: 'div', btn: dom.tabBtnDiv, el: dom.panelDiv },
       { key: 'tn', btn: dom.tabBtnTn, el: dom.panelTn },
       { key: 'yd', btn: dom.tabBtnYd, el: dom.panelYd },
     ];
@@ -1056,6 +1099,8 @@
     if (next === 'ohm') {
       updateOhmBridgeButton();
       renderOhmSchematic();
+    } else if (next === 'div') {
+      renderDivSchematic();
     } else if (next === 'tn') {
       renderTnSchematic();
     } else if (next === 'yd') {
@@ -1797,6 +1842,682 @@
   }
 
   /* ==========================================================================
+     PANEL: Gerilim–Akım Bölücü
+     ========================================================================== */
+
+  function getDivFieldSpecs() {
+    if (state.div.mode === 'voltage') {
+      return [
+        { key: 'Vs', base: 'V', sub: 's', name: 'Kaynak gerilimi', type: 'V', placeholder: 'ör. 12' },
+        { key: 'R1', base: 'R', sub: '1', name: 'R1 direnci', type: 'R', placeholder: 'ör. 1' },
+        { key: 'R2', base: 'R', sub: '2', name: 'R2 direnci', type: 'R', placeholder: 'ör. 2' },
+      ];
+    }
+    return [
+      { key: 'Is', base: 'I', sub: 's', name: 'Kaynak akımı', type: 'I', placeholder: 'ör. 30' },
+      { key: 'R1', base: 'R', sub: '1', name: 'R1 direnci', type: 'R', placeholder: 'ör. 100' },
+      { key: 'R2', base: 'R', sub: '2', name: 'R2 direnci', type: 'R', placeholder: 'ör. 200' },
+    ];
+  }
+
+  function setDivMode(mode) {
+    state.div.mode = mode === 'current' ? 'current' : 'voltage';
+    state.div.hasCalculated = false;
+    state.div.lastResult = null;
+    var isVolt = state.div.mode === 'voltage';
+
+    for (var i = 0; i < dom.divModeBtns.length; i++) {
+      var m = dom.divModeBtns[i].getAttribute('data-div-mode');
+      var active = m === state.div.mode;
+      dom.divModeBtns[i].classList.toggle('is-active', active);
+      dom.divModeBtns[i].setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+
+    dom.divModeBadge.textContent = isVolt ? 'Gerilim Bölücü' : 'Akım Bölücü';
+    dom.divSchematicCaption.textContent = isVolt
+      ? 'Seri gerilim bölücü devresi'
+      : 'Paralel akım bölücü devresi';
+
+    var labels = isVolt
+      ? [
+          tnSym('V', '1') + ' · R₁ gerilimi',
+          tnSym('V', '2') + ' · Çıkış (R₂)',
+          tnSym('I', '') + ' · Devre akımı',
+        ]
+      : [
+          tnSym('I', '1') + ' · R₁ kolu akımı',
+          tnSym('I', '2') + ' · R₂ kolu akımı',
+          tnSym('V', '') + ' · Ortak gerilim',
+        ];
+    for (var j = 0; j < 3; j++) {
+      dom.divOutLabels[j].innerHTML = labels[j];
+    }
+
+    renderDivInputs();
+    clearDivErrors();
+    resetDivResultDisplay();
+    renderDivSchematic();
+  }
+
+  function renderDivInputs() {
+    var specs = getDivFieldSpecs();
+    var html = [];
+    for (var i = 0; i < specs.length; i++) {
+      var sp = specs[i];
+      var entry = state.div.values[sp.key];
+      var unitMeta = OHM_META[sp.type];
+      var optionsHtml = unitMeta.units
+        .map(function (u) {
+          return (
+            '<option value="' +
+            u.label +
+            '"' +
+            (entry.unit === u.label ? ' selected' : '') +
+            '>' +
+            u.label +
+            '</option>'
+          );
+        })
+        .join('');
+
+      html.push(
+        '<div class="resistor-row">' +
+          '<div class="resistor-row-main">' +
+          '<label for="div-in-' +
+          sp.key +
+          '" class="resistor-label">' +
+          tnSym(sp.base, sp.sub) +
+          '</label>' +
+          '<input type="text" inputmode="decimal" id="div-in-' +
+          sp.key +
+          '" class="resistor-input num-mono" data-div-input="' +
+          sp.key +
+          '" value="' +
+          escapeHtml(entry.raw) +
+          '" placeholder="' +
+          sp.placeholder +
+          '" autocomplete="off" aria-label="' +
+          sp.name +
+          '" />' +
+          '<select id="div-unit-' +
+          sp.key +
+          '" class="resistor-unit num-mono" data-div-unit="' +
+          sp.key +
+          '" aria-label="' +
+          sp.name +
+          ' birimi">' +
+          optionsHtml +
+          '</select>' +
+          '</div>' +
+          '<div class="row-error hidden" id="div-err-' +
+          sp.key +
+          '"></div>' +
+          '</div>'
+      );
+    }
+    dom.divInputsList.innerHTML = html.join('');
+  }
+
+  function parseDivEntry(spec) {
+    var entry = state.div.values[spec.key];
+    var trimmed = String(entry.raw || '').trim();
+    if (!trimmed) {
+      return { ok: false, error: 'Lütfen ' + spec.name.toLowerCase() + ' girin.' };
+    }
+    if (trimmed.charAt(0) === '-') {
+      return { ok: false, error: 'Negatif değer girilemez.' };
+    }
+    var normalized = trimmed.replace(/\s+/g, '').replace(',', '.');
+    if (!/^(\d+(\.\d+)?|\.\d+)$/.test(normalized)) {
+      return { ok: false, error: 'Geçerli bir pozitif sayı girin.' };
+    }
+    var num = parseFloat(normalized);
+    if (!Number.isFinite(num) || num < 0) {
+      return { ok: false, error: 'Geçerli bir sayı girin.' };
+    }
+    return {
+      ok: true,
+      baseValue: num * getOhmUnitFactor(spec.type, entry.unit),
+    };
+  }
+
+  function clearDivErrors() {
+    dom.divFormError.classList.add('hidden');
+    dom.divFormError.textContent = '';
+    var keys = ['Vs', 'Is', 'R1', 'R2'];
+    for (var i = 0; i < keys.length; i++) {
+      var inp = document.getElementById('div-in-' + keys[i]);
+      var err = document.getElementById('div-err-' + keys[i]);
+      if (inp) inp.classList.remove('is-invalid');
+      if (err) {
+        err.textContent = '';
+        err.classList.add('hidden');
+      }
+    }
+  }
+
+  function resetDivResultDisplay() {
+    for (var i = 0; i < 3; i++) {
+      dom.divOutVals[i].textContent = '—';
+      dom.divBoxes[i].classList.remove('is-computed');
+      dom.divBoxes[i].classList.remove('is-warn');
+    }
+    dom.divWarnBanner.classList.add('hidden');
+    dom.divWarnBanner.textContent = '';
+    dom.divFormulaContent.innerHTML =
+      '<p class="formula-placeholder">Değerleri girip <strong>Hesapla</strong> düğmesine basın.</p>';
+  }
+
+  function solveDivider(mode, map) {
+    var r1 = map.R1;
+    var r2 = map.R2;
+    var sumR = r1 + r2;
+
+    var fv = function (x) {
+      return '<span class="num-mono">' + escapeHtml(formatMetric(x, 'V')) + '</span>';
+    };
+    var fi = function (x) {
+      return '<span class="num-mono">' + escapeHtml(formatMetric(x, 'A')) + '</span>';
+    };
+    var fr = function (x) {
+      return '<span class="num-mono">' + escapeHtml(formatOhms(x)) + '</span>';
+    };
+
+    if (mode === 'voltage') {
+      var vs = map.Vs;
+      if (sumR === 0) {
+        var shortCurrent = vs > 0;
+        return {
+          mode: mode,
+          source: vs,
+          R1: r1,
+          R2: r2,
+          outputs: [
+            { val: 0, text: '0 V', isWarn: false },
+            { val: 0, text: '0 V', isWarn: false },
+            { val: shortCurrent ? null : 0, text: shortCurrent ? 'Kısa Devre' : '0 A', isWarn: shortCurrent },
+          ],
+          warning: shortCurrent
+            ? 'Kısa Devre (R₁ + R₂ = 0 Ω): Toplam direnç 0 Ω olduğu için akım teorik olarak sonsuza gider; sıfıra bölme engellendi.'
+            : '',
+          formulasHtml:
+            '<div class="math-line">' +
+            tnSym('R', '1') +
+            ' <span class="math-op">+</span> ' +
+            tnSym('R', '2') +
+            ' <span class="math-op">=</span> <strong class="num-mono">0 Ω</strong>' +
+            (shortCurrent ? ' (Kısa devre)' : '') +
+            '</div>',
+        };
+      }
+
+      var v1 = (vs * r1) / sumR;
+      var v2 = (vs * r2) / sumR;
+      var curr = vs / sumR;
+
+      var fVolt = [
+        '<div class="math-line">' +
+          tnSym('V', '1') +
+          ' <span class="math-op">=</span> ' +
+          tnSym('V', 's') +
+          ' <span class="math-op">·</span> ' +
+          fracHtml(tnSym('R', '1'), tnSym('R', '1') + ' <span class="math-op">+</span> ' + tnSym('R', '2')) +
+          ' <span class="math-op">=</span> ' +
+          fv(vs) +
+          ' <span class="math-op">·</span> ' +
+          fracHtml(fr(r1), fr(sumR)) +
+          ' <span class="math-op">=</span> <strong>' +
+          fv(v1) +
+          '</strong></div>',
+        '<div class="math-line">' +
+          tnSym('V', '2') +
+          ' <span class="math-op">=</span> ' +
+          tnSym('V', 's') +
+          ' <span class="math-op">·</span> ' +
+          fracHtml(tnSym('R', '2'), tnSym('R', '1') + ' <span class="math-op">+</span> ' + tnSym('R', '2')) +
+          ' <span class="math-op">=</span> ' +
+          fv(vs) +
+          ' <span class="math-op">·</span> ' +
+          fracHtml(fr(r2), fr(sumR)) +
+          ' <span class="math-op">=</span> <strong>' +
+          fv(v2) +
+          '</strong></div>',
+        '<div class="math-line">' +
+          tnSym('I', '') +
+          ' <span class="math-op">=</span> ' +
+          fracHtml(tnSym('V', 's'), tnSym('R', '1') + ' <span class="math-op">+</span> ' + tnSym('R', '2')) +
+          ' <span class="math-op">=</span> ' +
+          fracHtml(fv(vs), fr(sumR)) +
+          ' <span class="math-op">=</span> <strong>' +
+          fi(curr) +
+          '</strong></div>',
+      ];
+
+      return {
+        mode: mode,
+        source: vs,
+        R1: r1,
+        R2: r2,
+        outputs: [
+          { val: v1, text: formatMetric(v1, 'V'), isWarn: false },
+          { val: v2, text: formatMetric(v2, 'V'), isWarn: false },
+          { val: curr, text: formatMetric(curr, 'A'), isWarn: false },
+        ],
+        warning: '',
+        formulasHtml: fVolt.join(''),
+      };
+    }
+
+    // Akım Bölücü
+    var isrc = map.Is;
+    if (sumR === 0) {
+      var half = isrc / 2;
+      return {
+        mode: mode,
+        source: isrc,
+        R1: r1,
+        R2: r2,
+        outputs: [
+          { val: half, text: formatMetric(half, 'A'), isWarn: false },
+          { val: half, text: formatMetric(half, 'A'), isWarn: false },
+          { val: 0, text: '0 V', isWarn: false },
+        ],
+        warning:
+          'Kısa Devre (R₁ = R₂ = 0 Ω): Her iki paralel kol da 0 Ω olduğu için akım eşit paylaşılır ve ortak gerilim 0 V olur.',
+        formulasHtml:
+          '<div class="math-line">' +
+          tnSym('I', '1') +
+          ' <span class="math-op">=</span> ' +
+          tnSym('I', '2') +
+          ' <span class="math-op">=</span> ' +
+          fracHtml(tnSym('I', 's'), '2') +
+          ' <span class="math-op">=</span> <strong>' +
+          fi(half) +
+          '</strong></div>',
+      };
+    }
+
+    var i1 = (isrc * r2) / sumR;
+    var i2 = (isrc * r1) / sumR;
+    var vCommon = i1 * r1;
+    var warnMsg = '';
+    if (r1 === 0) {
+      warnMsg = 'Kısa Devre (R₁ = 0 Ω): Akımın tamamı kısa devre olan R₁ kolundan geçer ve ortak gerilim 0 V olur.';
+    } else if (r2 === 0) {
+      warnMsg = 'Kısa Devre (R₂ = 0 Ω): Akımın tamamı kısa devre olan R₂ kolundan geçer ve ortak gerilim 0 V olur.';
+    }
+
+    var fCurr = [
+      '<div class="math-line">' +
+        tnSym('I', '1') +
+        ' <span class="math-op">=</span> ' +
+        tnSym('I', 's') +
+        ' <span class="math-op">·</span> ' +
+        fracHtml(tnSym('R', '2'), tnSym('R', '1') + ' <span class="math-op">+</span> ' + tnSym('R', '2')) +
+        ' <span class="math-op">=</span> ' +
+        fi(isrc) +
+        ' <span class="math-op">·</span> ' +
+        fracHtml(fr(r2), fr(sumR)) +
+        ' <span class="math-op">=</span> <strong>' +
+        fi(i1) +
+        '</strong></div>',
+      '<div class="math-line">' +
+        tnSym('I', '2') +
+        ' <span class="math-op">=</span> ' +
+        tnSym('I', 's') +
+        ' <span class="math-op">·</span> ' +
+        fracHtml(tnSym('R', '1'), tnSym('R', '1') + ' <span class="math-op">+</span> ' + tnSym('R', '2')) +
+        ' <span class="math-op">=</span> ' +
+        fi(isrc) +
+        ' <span class="math-op">·</span> ' +
+        fracHtml(fr(r1), fr(sumR)) +
+        ' <span class="math-op">=</span> <strong>' +
+        fi(i2) +
+        '</strong></div>',
+      '<div class="math-line">' +
+        tnSym('V', '') +
+        ' <span class="math-op">=</span> ' +
+        tnSym('I', '1') +
+        ' <span class="math-op">·</span> ' +
+        tnSym('R', '1') +
+        ' <span class="math-op">=</span> <strong>' +
+        fv(vCommon) +
+        '</strong></div>',
+    ];
+
+    return {
+      mode: mode,
+      source: isrc,
+      R1: r1,
+      R2: r2,
+      outputs: [
+        { val: i1, text: formatMetric(i1, 'A'), isWarn: false },
+        { val: i2, text: formatMetric(i2, 'A'), isWarn: false },
+        { val: vCommon, text: formatMetric(vCommon, 'V'), isWarn: false },
+      ],
+      warning: warnMsg,
+      formulasHtml: fCurr.join(''),
+    };
+  }
+
+  function validateAndCalculateDiv(showErrors) {
+    if (showErrors) clearDivErrors();
+    var specs = getDivFieldSpecs();
+    var map = {};
+    var firstInvalid = null;
+    var hasError = false;
+
+    for (var i = 0; i < specs.length; i++) {
+      var sp = specs[i];
+      var parsed = parseDivEntry(sp);
+      if (!parsed.ok) {
+        hasError = true;
+        if (showErrors) {
+          var inp = document.getElementById('div-in-' + sp.key);
+          var err = document.getElementById('div-err-' + sp.key);
+          if (inp) {
+            inp.classList.add('is-invalid');
+            if (!firstInvalid) firstInvalid = inp;
+          }
+          if (err) {
+            err.textContent = parsed.error;
+            err.classList.remove('hidden');
+          }
+        }
+      } else {
+        map[sp.key] = parsed.baseValue;
+      }
+    }
+
+    if (hasError) {
+      if (showErrors) {
+        dom.divFormError.textContent = 'Hesaplama için lütfen işaretli alanları geçerli sayılarla doldurun.';
+        dom.divFormError.classList.remove('hidden');
+        if (firstInvalid) firstInvalid.focus();
+      }
+      return false;
+    }
+
+    state.div.hasCalculated = true;
+    var res = solveDivider(state.div.mode, map);
+    state.div.lastResult = res;
+
+    for (var j = 0; j < 3; j++) {
+      var out = res.outputs[j];
+      dom.divOutVals[j].textContent = out.text;
+      dom.divBoxes[j].classList.toggle('is-computed', !out.isWarn);
+      dom.divBoxes[j].classList.toggle('is-warn', Boolean(out.isWarn));
+    }
+
+    if (res.warning) {
+      dom.divWarnBanner.textContent = res.warning;
+      dom.divWarnBanner.classList.remove('hidden');
+    } else {
+      dom.divWarnBanner.classList.add('hidden');
+      dom.divWarnBanner.textContent = '';
+    }
+
+    dom.divFormulaContent.innerHTML = res.formulasHtml;
+    renderDivSchematic();
+    return true;
+  }
+
+  function tryAutoRecalculateDiv() {
+    var specs = getDivFieldSpecs();
+    for (var i = 0; i < specs.length; i++) {
+      if (!parseDivEntry(specs[i]).ok) {
+        state.div.lastResult = null;
+        resetDivResultDisplay();
+        return;
+      }
+    }
+    validateAndCalculateDiv(false);
+  }
+
+  function renderDivSchematic() {
+    if (!dom.divSchematicContainer) return;
+    dom.divSchematicContainer.innerHTML = '';
+
+    var isVolt = state.div.mode === 'voltage';
+    var res = state.div.lastResult;
+    var specs = getDivFieldSpecs();
+    var pSrc = parseDivEntry(specs[0]);
+    var pR1 = parseDivEntry(specs[1]);
+    var pR2 = parseDivEntry(specs[2]);
+
+    var srcTxt = pSrc.ok ? formatMetric(pSrc.baseValue, isVolt ? 'V' : 'A') : '?';
+    var r1Txt = pR1.ok ? formatOhms(pR1.baseValue) : '?';
+    var r2Txt = pR2.ok ? formatOhms(pR2.baseValue) : '?';
+    var r1Short = pR1.ok && pR1.baseValue === 0;
+    var r2Short = pR2.ok && pR2.baseValue === 0;
+
+    var w = 440;
+    var h = 232;
+    var svg = svgEl('svg', {
+      xmlns: SVG_NS,
+      viewBox: '0 0 ' + w + ' ' + h,
+      width: w,
+      height: h,
+      class: 'schematic-svg',
+      role: 'img',
+      'aria-label': isVolt ? 'Gerilim bölücü devre şeması' : 'Akım bölücü devre şeması',
+    });
+
+    if (isVolt) {
+      var sx = 96;
+      var rx = 224;
+      var outX = 330;
+      var topY = 36;
+      var midY = 120;
+      var botY = 204;
+
+      // Teller
+      svg.appendChild(svgEl('line', { x1: sx, y1: topY, x2: rx, y2: topY, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: sx, y1: topY, x2: sx, y2: midY - 21, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: sx, y1: midY + 21, x2: sx, y2: botY, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: sx, y1: botY, x2: outX, y2: botY, class: 'svg-wire' }));
+
+      // R1 ve R2 dikey hat
+      svg.appendChild(svgEl('line', { x1: rx, y1: topY, x2: rx, y2: 56, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: rx, y1: 102, x2: rx, y2: 138, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: rx, y1: 184, x2: rx, y2: botY, class: 'svg-wire' }));
+
+      // Orta düğümden çıkış ucu (V2)
+      svg.appendChild(svgEl('line', { x1: rx, y1: midY, x2: outX, y2: midY, class: 'svg-wire' }));
+      svg.appendChild(svgEl('circle', { cx: rx, cy: midY, r: 3.3, class: 'svg-junction' }));
+      svg.appendChild(svgEl('circle', { cx: rx, cy: botY, r: 3.3, class: 'svg-junction' }));
+
+      // Kaynak (Vs)
+      svg.appendChild(svgEl('circle', { cx: sx, cy: midY, r: 21, class: 'svg-source-circle' }));
+      svg.appendChild(svgEl('text', { x: sx, y: midY - 5, 'text-anchor': 'middle', class: 'svg-source-sign' }, '+'));
+      svg.appendChild(svgEl('text', { x: sx, y: midY + 13, 'text-anchor': 'middle', class: 'svg-source-sign' }, '−'));
+      svg.appendChild(svgSymText(sx - 30, midY - 4, 'end', 'V', 's'));
+      svg.appendChild(svgEl('text', { x: sx - 30, y: midY + 13, 'text-anchor': 'end', class: 'svg-resistor-val' }, srcTxt));
+
+      // Üst akım oku (I)
+      var ix = (sx + rx) / 2;
+      svg.appendChild(
+        svgEl('polygon', {
+          points: ix - 5 + ',' + (topY - 4.5) + ' ' + (ix + 6) + ',' + topY + ' ' + (ix - 5) + ',' + (topY + 4.5),
+          class: 'svg-current-arrow',
+        })
+      );
+      var iTxt = res ? res.outputs[2].text : '?';
+      var iLbl = svgEl('text', { x: ix, y: topY - 10, 'text-anchor': 'middle', class: 'svg-current-text' });
+      iLbl.appendChild(svgEl('tspan', { 'font-style': 'italic', 'font-family': 'Georgia, serif' }, 'I'));
+      iLbl.appendChild(svgEl('tspan', {}, ' = ' + iTxt));
+      svg.appendChild(iLbl);
+
+      // R1 gövdesi ve etiketi
+      svg.appendChild(
+        svgEl('rect', {
+          x: rx - 9,
+          y: 56,
+          width: 18,
+          height: 46,
+          rx: 2,
+          class: r1Short ? 'svg-resistor-body is-short' : 'svg-resistor-body',
+        })
+      );
+      if (r1Short) {
+        svg.appendChild(svgEl('line', { x1: rx, y1: 59, x2: rx, y2: 99, class: 'svg-short-line' }));
+      }
+      svg.appendChild(svgSymText(rx - 16, 75, 'end', 'R', '1'));
+      svg.appendChild(svgEl('text', { x: rx - 16, y: 91, 'text-anchor': 'end', class: 'svg-resistor-val' }, r1Txt));
+      var v1Txt = res ? res.outputs[0].text : '?';
+      svg.appendChild(svgSymText(rx + 16, 75, 'start', 'V', '1', 'svg-current-text'));
+      svg.appendChild(svgEl('text', { x: rx + 16, y: 91, 'text-anchor': 'start', class: 'svg-current-text' }, v1Txt));
+
+      // R2 gövdesi ve etiketi
+      svg.appendChild(
+        svgEl('rect', {
+          x: rx - 9,
+          y: 138,
+          width: 18,
+          height: 46,
+          rx: 2,
+          class: r2Short ? 'svg-resistor-body is-short' : 'svg-resistor-body',
+        })
+      );
+      if (r2Short) {
+        svg.appendChild(svgEl('line', { x1: rx, y1: 141, x2: rx, y2: 181, class: 'svg-short-line' }));
+      }
+      svg.appendChild(svgSymText(rx - 16, 157, 'end', 'R', '2'));
+      svg.appendChild(svgEl('text', { x: rx - 16, y: 173, 'text-anchor': 'end', class: 'svg-resistor-val' }, r2Txt));
+
+      // Çıkış terminalleri ve V2 etiketi
+      svg.appendChild(svgEl('circle', { cx: outX, cy: midY, r: 4.2, class: 'svg-terminal' }));
+      svg.appendChild(svgEl('circle', { cx: outX, cy: botY, r: 4.2, class: 'svg-terminal' }));
+      svg.appendChild(svgEl('text', { x: outX, y: midY - 10, 'text-anchor': 'middle', class: 'svg-terminal-text' }, '+'));
+      svg.appendChild(svgEl('text', { x: outX, y: botY + 18, 'text-anchor': 'middle', class: 'svg-terminal-text' }, '−'));
+
+      var v2Txt = res ? res.outputs[1].text : '?';
+      svg.appendChild(svgSymText(outX + 16, 158, 'start', 'V', '2', 'svg-current-text'));
+      svg.appendChild(svgEl('text', { x: outX + 16, y: 174, 'text-anchor': 'start', class: 'svg-current-text' }, v2Txt));
+    } else {
+      // Akım Bölücü Şeması
+      var csx = 92;
+      var b1x = 222;
+      var b2x = 342;
+      var cTopY = 42;
+      var cBotY = 192;
+      var cMidY = (cTopY + cBotY) / 2;
+
+      svg.appendChild(svgEl('line', { x1: csx, y1: cTopY, x2: b2x, y2: cTopY, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: csx, y1: cBotY, x2: b2x, y2: cBotY, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: csx, y1: cTopY, x2: csx, y2: cMidY - 21, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: csx, y1: cMidY + 21, x2: csx, y2: cBotY, class: 'svg-wire' }));
+
+      // Kol 1 ve Kol 2 telleri
+      svg.appendChild(svgEl('line', { x1: b1x, y1: cTopY, x2: b1x, y2: 96, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: b1x, y1: 148, x2: b1x, y2: cBotY, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: b2x, y1: cTopY, x2: b2x, y2: 96, class: 'svg-wire' }));
+      svg.appendChild(svgEl('line', { x1: b2x, y1: 148, x2: b2x, y2: cBotY, class: 'svg-wire' }));
+
+      svg.appendChild(svgEl('circle', { cx: b1x, cy: cTopY, r: 3.3, class: 'svg-junction' }));
+      svg.appendChild(svgEl('circle', { cx: b1x, cy: cBotY, r: 3.3, class: 'svg-junction' }));
+
+      // Akım kaynağı (Is)
+      svg.appendChild(svgEl('circle', { cx: csx, cy: cMidY, r: 21, class: 'svg-source-circle' }));
+      svg.appendChild(svgEl('line', { x1: csx, y1: cMidY + 11, x2: csx, y2: cMidY - 8, class: 'svg-wire' }));
+      svg.appendChild(
+        svgEl('polygon', {
+          points: csx + ',' + (cMidY - 13) + ' ' + (csx - 4.5) + ',' + (cMidY - 4) + ' ' + (csx + 4.5) + ',' + (cMidY - 4),
+          class: 'svg-current-arrow',
+        })
+      );
+      svg.appendChild(svgSymText(csx - 30, cMidY - 4, 'end', 'I', 's'));
+      svg.appendChild(svgEl('text', { x: csx - 30, y: cMidY + 13, 'text-anchor': 'end', class: 'svg-resistor-val' }, srcTxt));
+
+      // Kol 1 (R1 + I1 aşağı ok)
+      svg.appendChild(
+        svgEl('polygon', {
+          points: (b1x - 4.5) + ',68 ' + (b1x + 4.5) + ',68 ' + b1x + ',78',
+          class: 'svg-current-arrow',
+        })
+      );
+      var i1Txt = res ? res.outputs[0].text : '?';
+      svg.appendChild(svgSymText(b1x + 12, 66, 'start', 'I', '1', 'svg-current-text'));
+      svg.appendChild(svgEl('text', { x: b1x + 12, y: 80, 'text-anchor': 'start', class: 'svg-current-text' }, i1Txt));
+
+      svg.appendChild(
+        svgEl('rect', {
+          x: b1x - 9,
+          y: 96,
+          width: 18,
+          height: 52,
+          rx: 2,
+          class: r1Short ? 'svg-resistor-body is-short' : 'svg-resistor-body',
+        })
+      );
+      if (r1Short) {
+        svg.appendChild(svgEl('line', { x1: b1x, y1: 99, x2: b1x, y2: 145, class: 'svg-short-line' }));
+      }
+      svg.appendChild(svgSymText(b1x - 16, 118, 'end', 'R', '1'));
+      svg.appendChild(svgEl('text', { x: b1x - 16, y: 134, 'text-anchor': 'end', class: 'svg-resistor-val' }, r1Txt));
+
+      // Kol 2 (R2 + I2 aşağı ok)
+      svg.appendChild(
+        svgEl('polygon', {
+          points: (b2x - 4.5) + ',68 ' + (b2x + 4.5) + ',68 ' + b2x + ',78',
+          class: 'svg-current-arrow',
+        })
+      );
+      var i2Txt = res ? res.outputs[1].text : '?';
+      svg.appendChild(svgSymText(b2x + 12, 66, 'start', 'I', '2', 'svg-current-text'));
+      svg.appendChild(svgEl('text', { x: b2x + 12, y: 80, 'text-anchor': 'start', class: 'svg-current-text' }, i2Txt));
+
+      svg.appendChild(
+        svgEl('rect', {
+          x: b2x - 9,
+          y: 96,
+          width: 18,
+          height: 52,
+          rx: 2,
+          class: r2Short ? 'svg-resistor-body is-short' : 'svg-resistor-body',
+        })
+      );
+      if (r2Short) {
+        svg.appendChild(svgEl('line', { x1: b2x, y1: 99, x2: b2x, y2: 145, class: 'svg-short-line' }));
+      }
+      svg.appendChild(svgSymText(b2x + 16, 118, 'start', 'R', '2'));
+      svg.appendChild(svgEl('text', { x: b2x + 16, y: 134, 'text-anchor': 'start', class: 'svg-resistor-val' }, r2Txt));
+
+      // Alt hatta ortak gerilim (V)
+      var vTxt = res ? res.outputs[2].text : '?';
+      var vLbl = svgEl('text', { x: (b1x + b2x) / 2, y: cBotY + 22, 'text-anchor': 'middle', class: 'svg-power-tag' });
+      vLbl.appendChild(svgEl('tspan', { 'font-style': 'italic', 'font-family': 'Georgia, serif' }, 'V'));
+      vLbl.appendChild(svgEl('tspan', {}, ' = ' + vTxt));
+      svg.appendChild(vLbl);
+    }
+
+    dom.divSchematicContainer.appendChild(svg);
+  }
+
+  function resetDivAll() {
+    state.div.values = {
+      Vs: { raw: '', unit: 'V' },
+      Is: { raw: '', unit: 'mA' },
+      R1: { raw: '', unit: 'Ω' },
+      R2: { raw: '', unit: 'Ω' },
+    };
+    setDivMode('voltage');
+  }
+
+  function clearDivOnlyValues() {
+    var specs = getDivFieldSpecs();
+    for (var i = 0; i < specs.length; i++) {
+      state.div.values[specs[i].key].raw = '';
+    }
+    state.div.hasCalculated = false;
+    state.div.lastResult = null;
+    renderDivInputs();
+    clearDivErrors();
+    resetDivResultDisplay();
+    renderDivSchematic();
+  }
+
+  /* ==========================================================================
      PANEL 3: Thévenin–Norton Eşdeğer Devre Hesaplayıcı
      ========================================================================== */
 
@@ -2465,11 +3186,38 @@
     svg.appendChild(svgEl('text', { x: thTermX, y: topY - 11, 'text-anchor': 'middle', class: 'svg-terminal-text' }, 'A'));
     svg.appendChild(svgEl('text', { x: thTermX, y: botY + 19, 'text-anchor': 'middle', class: 'svg-terminal-text' }, 'B'));
 
-    // ==================== ORTA: DÖNÜŞÜM OKU ====================
-    var arrowSym = state.tn.mode === 'th-to-no' ? '→' : state.tn.mode === 'no-to-th' ? '←' : '⇄';
-    svg.appendChild(
-      svgEl('text', { x: 338, y: midY + 6, 'text-anchor': 'middle', class: 'svg-current-text', 'font-size': '20' }, arrowSym)
-    );
+    // ==================== ORTA: VEKTÖR DÖNÜŞÜM OKU ====================
+    if (state.tn.mode === 'th-to-no') {
+      svg.appendChild(svgEl('line', { x1: 318, y1: midY, x2: 350, y2: midY, class: 'svg-arrow-line' }));
+      svg.appendChild(
+        svgEl('polygon', {
+          points: '348,' + (midY - 5) + ' 358,' + midY + ' 348,' + (midY + 5),
+          class: 'svg-current-arrow',
+        })
+      );
+    } else if (state.tn.mode === 'no-to-th') {
+      svg.appendChild(svgEl('line', { x1: 326, y1: midY, x2: 358, y2: midY, class: 'svg-arrow-line' }));
+      svg.appendChild(
+        svgEl('polygon', {
+          points: '328,' + (midY - 5) + ' 318,' + midY + ' 328,' + (midY + 5),
+          class: 'svg-current-arrow',
+        })
+      );
+    } else {
+      svg.appendChild(svgEl('line', { x1: 325, y1: midY, x2: 351, y2: midY, class: 'svg-arrow-line' }));
+      svg.appendChild(
+        svgEl('polygon', {
+          points: '327,' + (midY - 4.5) + ' 318,' + midY + ' 327,' + (midY + 4.5),
+          class: 'svg-current-arrow',
+        })
+      );
+      svg.appendChild(
+        svgEl('polygon', {
+          points: '349,' + (midY - 4.5) + ' 358,' + midY + ' 349,' + (midY + 4.5),
+          class: 'svg-current-arrow',
+        })
+      );
+    }
 
     // ==================== SAĞ: NORTON EŞDEĞERİ ====================
     var noSrcX = 440;
@@ -3130,8 +3878,12 @@
     svg.appendChild(
       svgEl('text', { x: 340, y: cy - 12, 'text-anchor': 'middle', class: 'svg-current-text' }, isD2Y ? 'Δ → Y' : 'Y → Δ')
     );
+    svg.appendChild(svgEl('line', { x1: 316, y1: cy + 2, x2: 356, y2: cy + 2, class: 'svg-arrow-line' }));
     svg.appendChild(
-      svgEl('text', { x: 340, y: cy + 12, 'text-anchor': 'middle', class: 'svg-current-text', 'font-size': '20' }, '→')
+      svgEl('polygon', {
+        points: '354,' + (cy - 3) + ' 365,' + (cy + 2) + ' 354,' + (cy + 7),
+        class: 'svg-current-arrow',
+      })
     );
 
     dom.ydSchematicContainer.appendChild(svg);
@@ -3217,6 +3969,8 @@
     dom.btnReset.addEventListener('click', function () {
       if (state.activePanel === 'ohm') {
         resetOhmAll();
+      } else if (state.activePanel === 'div') {
+        resetDivAll();
       } else if (state.activePanel === 'tn') {
         resetTnAll();
       } else if (state.activePanel === 'yd') {
@@ -3233,6 +3987,9 @@
     });
     dom.tabBtnOhm.addEventListener('click', function () {
       setActivePanel('ohm');
+    });
+    dom.tabBtnDiv.addEventListener('click', function () {
+      setActivePanel('div');
     });
     dom.tabBtnTn.addEventListener('click', function () {
       setActivePanel('tn');
@@ -3382,6 +4139,69 @@
     dom.btnOhmClear.addEventListener('click', clearOhmOnlyValues);
     dom.btnOhmImportReq.addEventListener('click', importEquivalentResistanceToOhm);
 
+    // Panel: Gerilim–Akım Bölücü olayları
+    for (var d = 0; d < dom.divModeBtns.length; d++) {
+      dom.divModeBtns[d].addEventListener('click', function () {
+        setDivMode(this.getAttribute('data-div-mode'));
+      });
+    }
+
+    dom.divInputsList.addEventListener('input', function (ev) {
+      var k = ev.target.getAttribute('data-div-input');
+      if (!k || !state.div.values[k]) return;
+      state.div.values[k].raw = ev.target.value;
+
+      var specs = getDivFieldSpecs();
+      var spec = null;
+      for (var s = 0; s < specs.length; s++) {
+        if (specs[s].key === k) {
+          spec = specs[s];
+          break;
+        }
+      }
+      if (spec) {
+        var parsed = parseDivEntry(spec);
+        var errEl = document.getElementById('div-err-' + k);
+        if (parsed.ok) {
+          ev.target.classList.remove('is-invalid');
+          if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.add('hidden');
+          }
+        } else if (ev.target.value.trim().charAt(0) === '-') {
+          ev.target.classList.add('is-invalid');
+          if (errEl) {
+            errEl.textContent = 'Negatif değer girilemez.';
+            errEl.classList.remove('hidden');
+          }
+        }
+      }
+
+      if (state.div.hasCalculated) {
+        tryAutoRecalculateDiv();
+      } else {
+        renderDivSchematic();
+      }
+    });
+
+    dom.divInputsList.addEventListener('change', function (ev) {
+      var k = ev.target.getAttribute('data-div-unit');
+      if (!k || !state.div.values[k]) return;
+      state.div.values[k].unit = ev.target.value;
+      if (state.div.hasCalculated) {
+        tryAutoRecalculateDiv();
+      } else {
+        renderDivSchematic();
+      }
+    });
+
+    dom.divForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      validateAndCalculateDiv(true);
+    });
+
+    dom.btnDivClear.addEventListener('click', clearDivOnlyValues);
+
     // Panel 3: Thévenin–Norton olayları
     for (var t = 0; t < dom.tnModeBtns.length; t++) {
       dom.tnModeBtns[t].addEventListener('click', function () {
@@ -3470,7 +4290,6 @@
       });
     }
 
-    dom.btnYdExample.addEventListener('click', fillYdExample);
     dom.btnYdClear.addEventListener('click', clearYdOnlyValues);
 
     dom.ydInputsList.addEventListener('input', function (ev) {
@@ -3535,6 +4354,7 @@
     updateOhmVarCards();
     renderOhmInputs();
     renderOhmSchematic();
+    setDivMode('voltage');
     setTnMode('th-to-no');
     setYdMode('delta-to-star');
     setActivePanel('sp');

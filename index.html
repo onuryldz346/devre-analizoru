@@ -6,16 +6,16 @@
     <title>Temel Devre Hesaplayıcı</title>
     <meta
       name="description"
-      content="Seri–Paralel Direnç, Ohm Yasası, Thévenin–Norton ve Yıldız–Üçgen hesaplamaları — adım adım formüller ve canlı devre şemaları."
+      content="Seri–Paralel Direnç, Ohm Yasası, Gerilim–Akım Bölücü, Thévenin–Norton ve Yıldız–Üçgen hesaplamaları — adım adım formüller ve canlı devre şemaları."
     />
-    <meta name="theme-color" content="#1d4ed8" />
+    <meta name="theme-color" content="#181715" />
 
     <!-- Tarayıcı Sekmesi İkonu (Çevrimdışı ve Online Uyumlu Direnç İkonu) -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Cline x1='6' y1='32' x2='16' y2='32' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpolyline points='16,32 20,22 26,42 32,22 38,42 44,22 48,32' fill='none' stroke='%23fff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='48' y1='32' x2='58' y2='32' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23181715'/%3E%3Cline x1='6' y1='32' x2='16' y2='32' stroke='%23f4f2ec' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpolyline points='16,32 20,22 26,42 32,22 38,42 44,22 48,32' fill='none' stroke='%235b9bf8' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='48' y1='32' x2='58' y2='32' stroke='%23f4f2ec' stroke-width='4.2' stroke-linecap='round'/%3E%3C/svg%3E"
     />
 
     <!-- WhatsApp / Sosyal Medya Link Önizlemesi (Open Graph) -->
@@ -25,7 +25,7 @@
     <meta property="og:title" content="Temel Devre Hesaplayıcı" />
     <meta
       property="og:description"
-      content="Seri–Paralel Direnç, Ohm Yasası, Thévenin–Norton ve Yıldız–Üçgen hesaplamaları — adım adım formüller ve canlı devre şemaları."
+      content="Seri–Paralel Direnç, Ohm Yasası, Gerilim–Akım Bölücü, Thévenin–Norton ve Yıldız–Üçgen hesaplamaları — adım adım formüller ve canlı devre şemaları."
     />
     <meta property="og:url" content="https://onuryldz346.github.io/devre-analizoru/" />
     <meta property="og:image" content="https://onuryldz346.github.io/devre-analizoru/preview.png" />
@@ -35,7 +35,7 @@
     <meta name="twitter:title" content="Temel Devre Hesaplayıcı" />
     <meta
       name="twitter:description"
-      content="Seri–Paralel Direnç, Ohm Yasası, Thévenin–Norton ve Yıldız–Üçgen hesaplamaları — adım adım formüller ve canlı devre şemaları."
+      content="Seri–Paralel Direnç, Ohm Yasası, Gerilim–Akım Bölücü, Thévenin–Norton ve Yıldız–Üçgen hesaplamaları — adım adım formüller ve canlı devre şemaları."
     />
     <meta name="twitter:image" content="https://onuryldz346.github.io/devre-analizoru/preview.png" />
 
@@ -101,6 +101,17 @@
         </button>
         <button
           type="button"
+          id="tab-btn-div"
+          class="panel-tab"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-div"
+          data-panel="div"
+        >
+          Gerilim–Akım Bölücü
+        </button>
+        <button
+          type="button"
           id="tab-btn-tn"
           class="panel-tab"
           role="tab"
@@ -129,7 +140,7 @@
           <!-- Adım 1: Direnç Sayısı -->
           <div class="step-block">
             <div class="step-label">
-              <span class="step-badge">1</span>
+              <span class="step-badge num-mono">01</span>
               <label for="input-count">Kaç direnç değeri girmek istiyorsunuz?</label>
             </div>
 
@@ -164,7 +175,7 @@
           <!-- Adım 2: Seri mi Paralel mi -->
           <div class="step-block">
             <div class="step-label">
-              <span class="step-badge">2</span>
+              <span class="step-badge num-mono">02</span>
               <span>Bağlantı türü: Seri mi, Paralel mi?</span>
             </div>
 
@@ -221,7 +232,7 @@
           <!-- Adım 3: Direnç Değerleri -->
           <form id="resistor-form" class="step-block" novalidate>
             <div class="step-label">
-              <span class="step-badge">3</span>
+              <span class="step-badge num-mono">03</span>
               <span>Direnç değerlerini girin</span>
             </div>
 
@@ -288,7 +299,7 @@
           <!-- Adım 1: Bilinen 2 Büyüklüğü Seç -->
           <div class="step-block">
             <div class="step-label">
-              <span class="step-badge">1</span>
+              <span class="step-badge num-mono">01</span>
               <span>Hangi iki değeri biliyorsunuz?</span>
             </div>
 
@@ -322,7 +333,7 @@
           <!-- Adım 2: Bilinen Değerleri Girin -->
           <form id="ohm-form" class="step-block" novalidate>
             <div class="step-label">
-              <span class="step-badge">2</span>
+              <span class="step-badge num-mono">02</span>
               <span>Bilinen iki değeri girin</span>
             </div>
 
@@ -394,6 +405,116 @@
         </section>
       </main>
 
+      <!-- PANEL 3: Gerilim–Akım Bölücü (Aynı 2 Sütunlu Sade Format) -->
+      <main id="panel-div" class="layout hidden" role="tabpanel" aria-labelledby="tab-btn-div">
+        <!-- SOL KART: 2 Basit Adım -->
+        <section class="card form-card" aria-label="Gerilim ve Akım Bölücü Formu">
+          <!-- Adım 1: Bölücü Türü -->
+          <div class="step-block">
+            <div class="step-label">
+              <span class="step-badge num-mono">01</span>
+              <span>Bölücü türünü seçin</span>
+            </div>
+
+            <div class="mode-grid" role="radiogroup" aria-label="Bölücü türü">
+              <button
+                type="button"
+                id="btn-div-voltage"
+                class="mode-card is-active"
+                role="radio"
+                aria-checked="true"
+                data-div-mode="voltage"
+              >
+                <span class="mode-title">Gerilim Bölücü</span>
+                <span class="mode-sub num-mono">Seri R₁, R₂</span>
+              </button>
+              <button
+                type="button"
+                id="btn-div-current"
+                class="mode-card"
+                role="radio"
+                aria-checked="false"
+                data-div-mode="current"
+              >
+                <span class="mode-title">Akım Bölücü</span>
+                <span class="mode-sub num-mono">Paralel R₁, R₂</span>
+              </button>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <!-- Adım 2: Değerleri Girin -->
+          <form id="div-form" class="step-block" novalidate>
+            <div class="step-label">
+              <span class="step-badge num-mono">02</span>
+              <span id="div-step-title">Kaynak ve direnç değerlerini girin</span>
+            </div>
+
+            <div id="div-inputs-list" class="resistor-list"></div>
+
+            <div id="div-form-error" class="form-alert hidden" role="alert"></div>
+
+            <div class="form-actions">
+              <button type="submit" id="btn-div-calculate" class="btn btn-primary">
+                Hesapla
+              </button>
+              <button type="button" id="btn-div-clear" class="btn btn-ghost">
+                Değerleri Sıfırla
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- SAĞ KART: Sonuçlar, Formüller ve Canlı SVG Şema -->
+        <section class="right-column" aria-label="Bölücü Sonuçları ve Devre Şeması">
+          <div class="card result-card" aria-live="polite">
+            <div class="result-top">
+              <div class="result-kicker">HESAPLANAN DEĞERLER</div>
+              <span id="div-mode-badge" class="mode-pill">Gerilim Bölücü</span>
+            </div>
+
+            <div class="tn-result-grid">
+              <div class="ohm-metric-box" id="div-box-0">
+                <span id="div-out-label-0" class="ohm-metric-label">
+                  <span class="math-sym"><var class="math-var">V</var><sub class="math-sub">1</sub></span> · R₁ gerilimi
+                </span>
+                <strong id="div-val-0" class="ohm-metric-val num-mono">—</strong>
+              </div>
+              <div class="ohm-metric-box" id="div-box-1">
+                <span id="div-out-label-1" class="ohm-metric-label">
+                  <span class="math-sym"><var class="math-var">V</var><sub class="math-sub">2</sub></span> · Çıkış (R₂)
+                </span>
+                <strong id="div-val-1" class="ohm-metric-val num-mono">—</strong>
+              </div>
+              <div class="ohm-metric-box" id="div-box-2">
+                <span id="div-out-label-2" class="ohm-metric-label">
+                  <span class="math-sym"><var class="math-var">I</var></span> · Devre akımı
+                </span>
+                <strong id="div-val-2" class="ohm-metric-val num-mono">—</strong>
+              </div>
+            </div>
+
+            <div id="div-warn-banner" class="short-banner hidden" role="status"></div>
+
+            <div class="formula-box">
+              <div class="formula-title">Hesaplama Formülleri</div>
+              <div id="div-formula-content" class="formula-content">
+                <p class="formula-placeholder">Değerleri girip <strong>Hesapla</strong> düğmesine basın.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card schematic-card">
+            <div class="schematic-header">
+              <h2>Devre Şeması</h2>
+              <span id="div-schematic-caption" class="schematic-caption">Gerilim bölücü devresi</span>
+            </div>
+            <div id="div-schematic-container" class="schematic-container"></div>
+          </div>
+        </section>
+      </main>
+
       <!-- PANEL 3: Thévenin–Norton Eşdeğer Devre Hesaplayıcı (Aynı 2 Sütunlu Sade Format) -->
       <main id="panel-tn" class="layout hidden" role="tabpanel" aria-labelledby="tab-btn-tn">
         <!-- SOL KART: 2 Basit Adım -->
@@ -401,7 +522,7 @@
           <!-- Adım 1: Hesaplama Modu -->
           <div class="step-block">
             <div class="step-label">
-              <span class="step-badge">1</span>
+              <span class="step-badge num-mono">01</span>
               <span>Ne hesaplamak istiyorsunuz?</span>
             </div>
 
@@ -447,7 +568,7 @@
           <!-- Adım 2: Değerleri Girin -->
           <form id="tn-form" class="step-block" novalidate>
             <div class="step-label">
-              <span class="step-badge">2</span>
+              <span class="step-badge num-mono">02</span>
               <span>Değerleri girin</span>
             </div>
 
@@ -520,7 +641,7 @@
             <div id="tn-load-results" class="tn-load-results hidden">
               <div class="tn-load-results-head">
                 <span>Yük Üzerindeki Değerler (<span class="math-sym"><var class="math-var">R</var><sub class="math-sub">L</sub></span>)</span>
-                <span id="tn-max-power-tag" class="tn-max-power-tag hidden">★ Maksimum güç aktarımı</span>
+                <span id="tn-max-power-tag" class="tn-max-power-tag hidden">Maksimum güç aktarımı</span>
               </div>
               <div class="tn-result-grid">
                 <div class="ohm-metric-box is-computed">
@@ -565,7 +686,7 @@
           <!-- Adım 1: Dönüşüm Yönü -->
           <div class="step-block">
             <div class="step-label">
-              <span class="step-badge">1</span>
+              <span class="step-badge num-mono">01</span>
               <span>Dönüşüm yönünü seçin</span>
             </div>
 
@@ -599,14 +720,9 @@
 
           <!-- Adım 2: 3 Direnç Değeri -->
           <form id="yd-form" class="step-block" novalidate>
-            <div class="step-label-row">
-              <div class="step-label">
-                <span class="step-badge">2</span>
-                <span id="yd-step-title">Üçgen (Δ) direnç değerlerini girin</span>
-              </div>
-              <button type="button" id="btn-yd-example" class="btn btn-ghost btn-sm" title="Dengeli 300 Ω / 100 Ω örneğini doldur">
-                Örnek Doldur
-              </button>
+            <div class="step-label">
+              <span class="step-badge num-mono">02</span>
+              <span id="yd-step-title">Üçgen (Δ) direnç değerlerini girin</span>
             </div>
 
             <div id="yd-inputs-list" class="resistor-list"></div>

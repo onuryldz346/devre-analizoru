@@ -1,54 +1,88 @@
+/* ==========================================================================
+   Temel Devre Hesaplayıcı — Teknik Çizim Kâğıdı / Braun Enstrüman Arayüzü
+   Keskin 2–3px köşeler · 1px çizgi ayrımı · Nötr tonlar + tek sinyal bakır vurgu
+   ========================================================================== */
+
 :root,
 [data-theme='light'] {
-  --bg: #f4f6f9;
+  --bg: #f4f2ec;
   --surface: #ffffff;
-  --surface-soft: #f8fafc;
-  --border: #dde2ea;
-  --border-strong: #c5cedb;
-  --text: #161b26;
-  --text-secondary: #5a6577;
-  --text-muted: #8490a3;
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: #eff6ff;
-  --accent-border: #93c5fd;
-  --danger: #dc2626;
-  --danger-bg: #fef2f2;
-  --danger-border: #fecaca;
-  --warn: #b45309;
-  --warn-bg: #fffbeb;
-  --warn-border: #fde68a;
-  --svg-wire: #1e293b;
+  --surface-soft: #faf9f5;
+  --border: #dcd8ce;
+  --border-strong: #b9b3a6;
+
+  --text: #181715;
+  --text-secondary: #5c5852;
+  --text-muted: #8c877e;
+
+  --ink-bg: #181715;
+  --ink-fg: #faf9f5;
+  --ink-hover: #302e2a;
+
+  --accent: #1e4e8c;
+  --accent-hover: #163b6b;
+  --accent-soft: rgba(30, 78, 140, 0.08);
+  --accent-border: rgba(30, 78, 140, 0.36);
+
+  --danger: #b91c1c;
+  --danger-bg: rgba(185, 28, 28, 0.06);
+  --danger-border: rgba(185, 28, 28, 0.35);
+
+  --warn: #a16207;
+  --warn-bg: rgba(161, 98, 7, 0.08);
+  --warn-border: rgba(161, 98, 7, 0.35);
+
+  --dot-grid: rgba(24, 23, 21, 0.11);
+  --svg-wire: #181715;
   --svg-resistor-fill: #ffffff;
-  --radius: 10px;
-  --radius-sm: 7px;
+
+  --scrollbar-track: #ece9e1;
+  --scrollbar-thumb: #c5c0b4;
+  --scrollbar-thumb-hover: #9a9486;
+
+  --radius: 3px;
+  --radius-sm: 2px;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Cascadia Mono', 'Consolas', ui-monospace, SFMono-Regular, monospace;
+  --font-mono: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-math: 'Cambria Math', Georgia, 'Times New Roman', serif;
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --bg: #111317;
-  --surface: #181b21;
-  --surface-soft: #1f232b;
-  --border: #2c313c;
-  --border-strong: #3b4252;
-  --text: #edf0f5;
-  --text-secondary: #9aa3b2;
-  --text-muted: #6f7888;
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-soft: rgba(59, 130, 246, 0.14);
-  --accent-border: rgba(59, 130, 246, 0.45);
+  --bg: #111110;
+  --surface: #181817;
+  --surface-soft: #141413;
+  --border: #2b2b29;
+  --border-strong: #42423e;
+
+  --text: #f0efea;
+  --text-secondary: #9c9a92;
+  --text-muted: #66645e;
+
+  --ink-bg: #f0efea;
+  --ink-fg: #111110;
+  --ink-hover: #ffffff;
+
+  --accent: #5b9bf8;
+  --accent-hover: #7bb0fa;
+  --accent-soft: rgba(91, 155, 248, 0.12);
+  --accent-border: rgba(91, 155, 248, 0.44);
+
   --danger: #f87171;
-  --danger-bg: rgba(239, 68, 68, 0.13);
-  --danger-border: rgba(239, 68, 68, 0.42);
+  --danger-bg: rgba(248, 113, 113, 0.1);
+  --danger-border: rgba(248, 113, 113, 0.4);
+
   --warn: #fbbf24;
-  --warn-bg: rgba(245, 158, 11, 0.13);
-  --warn-border: rgba(245, 158, 11, 0.42);
-  --svg-wire: #e2e8f0;
-  --svg-resistor-fill: #181b21;
+  --warn-bg: rgba(251, 191, 36, 0.1);
+  --warn-border: rgba(251, 191, 36, 0.38);
+
+  --dot-grid: rgba(255, 255, 255, 0.07);
+  --svg-wire: #e6e4dd;
+  --svg-resistor-fill: #181817;
+
+  --scrollbar-track: #141413;
+  --scrollbar-thumb: #333330;
+  --scrollbar-thumb-hover: #52524c;
   color-scheme: dark;
 }
 
@@ -56,6 +90,33 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
 }
 
 html,
@@ -66,8 +127,9 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 .hidden {
@@ -77,140 +139,132 @@ body {
 .num-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1, 'zero' 0;
 }
 
 .page {
-  max-width: 1060px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 24px 18px 40px;
+  padding: 20px 20px 44px;
 }
 
-/* Üst Başlık */
+/* ==========================================================================
+   Üst Başlık ve Altı Çizili Teknik Sekmeler
+   ========================================================================== */
+
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
 .header-actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-}
-
-.btn-secondary.btn-icon,
-.btn-icon {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-icon svg {
-  flex-shrink: 0;
-}
-
-/* Sade Panel Sekme Çubuğu */
-.panel-tabs {
-  display: inline-flex;
-  flex-wrap: wrap;
   gap: 6px;
-  padding: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  margin-bottom: 18px;
+}
+
+/* Tam Genişlik Altı Çizili Sekme Çubuğu (Hap / Kapsül Yok) */
+.panel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
 }
 
 .panel-tab {
+  position: relative;
   border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
   background: transparent;
   color: var(--text-secondary);
-  padding: 8px 16px;
-  border-radius: var(--radius-sm);
+  padding: 9px 14px;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: color 0.12s ease, border-color 0.12s ease;
 }
 
 .panel-tab:hover:not(.is-active) {
   color: var(--text);
-  background: var(--surface-soft);
 }
 
 .panel-tab.is-active {
-  background: var(--accent);
-  color: #ffffff;
+  color: var(--text);
+  border-bottom-color: var(--accent);
 }
 
-.header h1 {
-  margin: 0;
-  font-size: 1.4rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
+/* ==========================================================================
+   Bölünmüş Enstrüman Yerleşimi (Kart İçinde Kart Yok, 1px Çizgi Ayrımı)
+   ========================================================================== */
 
-.header p {
-  margin: 4px 0 0;
-  color: var(--text-secondary);
-  font-size: 0.92rem;
-}
-
-/* Ana İki Sütunlu Yerleşim */
 .layout {
   display: grid;
-  grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
+  grid-template-columns: minmax(320px, 415px) minmax(0, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  align-items: stretch;
 }
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
+  border: none;
+  border-radius: 0;
+  padding: 22px;
 }
 
 .right-column {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 1px;
+  background: var(--border);
 }
 
-/* Adım Başlıkları */
+/* Adım Başlıkları (Mavi Daire Yok — Sade Monospace 01 / 02 / 03) */
 .step-block {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
+.step-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .step-label {
   display: flex;
-  align-items: center;
-  gap: 9px;
+  align-items: baseline;
+  gap: 8px;
   font-weight: 600;
-  font-size: 0.96rem;
+  font-size: 0.92rem;
   color: var(--text);
 }
 
 .step-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--accent-border);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.04em;
   flex-shrink: 0;
 }
 
@@ -220,7 +274,10 @@ body {
   margin: 18px 0;
 }
 
-/* Adım 1: Direnç Sayısı */
+/* ==========================================================================
+   Adım 1: Direnç Sayısı
+   ========================================================================== */
+
 .count-row {
   display: flex;
   flex-wrap: wrap;
@@ -239,31 +296,31 @@ body {
 }
 
 .stepper-btn {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border: none;
   background: var(--surface-soft);
   color: var(--text);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.1s ease, color 0.1s ease;
 }
 
 .stepper-btn:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--border);
+  color: var(--text);
 }
 
 .count-input {
-  width: 62px;
-  height: 38px;
+  width: 56px;
+  height: 34px;
   border: none;
   border-left: 1px solid var(--border);
   border-right: 1px solid var(--border);
   background: var(--surface);
   text-align: center;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--text);
   outline: none;
@@ -277,90 +334,106 @@ body {
 
 .quick-counts {
   display: inline-flex;
-  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
 .chip-btn {
   width: 34px;
   height: 34px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: none;
+  border-right: 1px solid var(--border);
   background: var(--surface-soft);
   color: var(--text-secondary);
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: background-color 0.1s ease, color 0.1s ease;
 }
 
-.chip-btn:hover {
-  border-color: var(--accent-border);
-  color: var(--accent);
+.chip-btn:last-child {
+  border-right: none;
+}
+
+.chip-btn:hover:not(.is-active) {
+  color: var(--text);
+  background: var(--surface);
 }
 
 .chip-btn.is-active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
+  background: var(--ink-bg);
+  color: var(--ink-fg);
 }
 
-/* Adım 2: Seri / Paralel Kartları */
+/* ==========================================================================
+   Seçim Kartları (Seri/Paralel, Ohm Değişkenleri, Thévenin Modları)
+   ========================================================================== */
+
 .mode-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 8px;
 }
 
 .mode-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 12px 10px;
-  border: 1.5px solid var(--border);
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 10px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-soft);
   color: var(--text-secondary);
   cursor: pointer;
   font-family: inherit;
-  transition: all 0.14s ease;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
 }
 
 .mode-card:hover {
-  border-color: var(--accent-border);
-  background: var(--surface);
+  border-color: var(--border-strong);
   color: var(--text);
 }
 
 .mode-card.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-color: var(--ink-bg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .mode-icon {
-  height: 28px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
+.mode-card.is-active .mode-icon {
+  color: var(--accent);
+}
+
 .mode-title {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
 }
 
 .mode-sub {
-  font-size: 0.76rem;
-  opacity: 0.82;
+  font-size: 0.74rem;
+  color: var(--text-muted);
 }
 
-/* Adım 3: Direnç Satırları */
+/* ==========================================================================
+   Direnç ve Parametre Giriş Satırları
+   ========================================================================== */
+
 .resistor-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 370px;
+  max-height: 360px;
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -368,18 +441,18 @@ body {
 .resistor-row {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .resistor-row-main {
   display: grid;
-  grid-template-columns: 44px 1fr 78px;
-  gap: 8px;
+  grid-template-columns: 42px 1fr 74px;
+  gap: 6px;
   align-items: center;
 }
 
 .resistor-label {
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 600;
   color: var(--text);
   text-align: right;
@@ -388,24 +461,24 @@ body {
 
 .resistor-input,
 .resistor-unit {
-  height: 38px;
+  height: 36px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
-  font-size: 0.94rem;
+  font-size: 0.9rem;
   font-weight: 600;
   outline: none;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  transition: border-color 0.12s ease;
 }
 
 .resistor-input {
-  padding: 0 11px;
+  padding: 0 10px;
   width: 100%;
 }
 
 .resistor-unit {
-  padding: 0 8px;
+  padding: 0 7px;
   cursor: pointer;
 }
 
@@ -417,7 +490,6 @@ body {
 .resistor-input:focus,
 .resistor-unit:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
 }
 
 .resistor-input.is-invalid {
@@ -425,69 +497,91 @@ body {
   background: var(--danger-bg);
 }
 
+.yd-row-hint {
+  margin-left: 48px;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
 .row-error {
-  margin-left: 52px;
-  font-size: 0.78rem;
+  margin-left: 48px;
+  font-size: 0.76rem;
   color: var(--danger);
   font-weight: 500;
 }
 
 .field-error,
 .form-alert {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--danger);
   background: var(--danger-bg);
-  border: 1px solid var(--danger-border);
-  border-radius: var(--radius-sm);
-  padding: 8px 11px;
+  border-left: 2px solid var(--danger);
+  border-radius: 0;
+  padding: 7px 10px;
 }
 
-/* Düğmeler */
+/* ==========================================================================
+   Düğmeler (Mürekkep Ana Düğme — Parlak AI Mavisi Yok)
+   ========================================================================== */
+
 .form-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .btn {
-  height: 40px;
-  padding: 0 16px;
+  height: 36px;
+  padding: 0 15px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .btn-primary {
   flex: 1;
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--ink-bg);
+  color: var(--ink-fg);
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
+  background: var(--ink-hover);
 }
 
 .btn-secondary {
   background: var(--surface);
   border-color: var(--border-strong);
   color: var(--text);
-  height: 36px;
-  padding: 0 14px;
-  font-size: 0.85rem;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 0.82rem;
 }
 
 .btn-secondary:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--text);
+}
+
+.btn-secondary.btn-icon,
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-icon svg {
+  flex-shrink: 0;
 }
 
 .btn-ghost {
-  background: var(--surface-soft);
+  background: transparent;
   border-color: var(--border);
   color: var(--text-secondary);
 }
@@ -495,20 +589,31 @@ body {
 .btn-ghost:hover {
   color: var(--text);
   border-color: var(--border-strong);
+  background: var(--surface-soft);
 }
 
-/* Sonuç Kartı */
+.btn-sm {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 0.77rem;
+}
+
+/* ==========================================================================
+   Sonuç Okuma Bölümü (Boyalı Pastel Kutular Yok — Net Tipografi)
+   ========================================================================== */
+
 .result-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
 .result-kicker {
-  font-size: 0.74rem;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
@@ -516,87 +621,90 @@ body {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .result-sym {
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   color: var(--text-secondary);
 }
 
 .result-eq {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   color: var(--text-muted);
 }
 
 .result-number {
-  font-size: 2rem;
+  font-size: 2.05rem;
   font-weight: 700;
   color: var(--accent);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
 .result-number.is-short {
   color: var(--warn);
 }
 
+/* Düz 2px Köşeli Teknik Etiket (999px Hap Yok) */
 .mode-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--accent-border);
-  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .result-raw {
   margin-top: 4px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
 .short-banner {
   margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  border-left: 2px solid var(--warn);
   background: var(--warn-bg);
-  border: 1px solid var(--warn-border);
   color: var(--warn);
-  font-size: 0.86rem;
+  font-size: 0.83rem;
 }
 
-/* Matematik Formül Kutusu */
+/* Matematik Formül Bölümü (İç Kutu Yerine 1px Üst Çizgi) */
 .formula-box {
-  margin-top: 16px;
-  padding: 14px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 
 .formula-title {
-  font-size: 0.76rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .formula-placeholder {
   margin: 0;
   color: var(--text-secondary);
+  font-size: 0.88rem;
 }
 
 .formula-content {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
   color: var(--text);
-  font-size: 0.94rem;
+  font-size: 0.93rem;
   overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
 }
 
 .math-var {
@@ -612,6 +720,11 @@ body {
   font-weight: 600;
   vertical-align: sub;
   line-height: 0;
+}
+
+.math-sym {
+  display: inline;
+  white-space: nowrap;
 }
 
 .math-line {
@@ -638,262 +751,12 @@ body {
 
 .math-num {
   padding: 0 5px 2px;
-  border-bottom: 1.3px solid currentColor;
+  border-bottom: 1.2px solid currentColor;
   white-space: nowrap;
 }
 
 .math-den {
   padding: 2px 5px 0;
-  white-space: nowrap;
-}
-
-/* Canlı SVG Devre Şeması */
-.schematic-card {
-  padding: 18px 20px 20px;
-}
-
-.schematic-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.schematic-header h2 {
-  margin: 0;
-  font-size: 0.96rem;
-  font-weight: 700;
-}
-
-.schematic-caption {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.schematic-container {
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow-x: auto;
-  min-height: 170px;
-}
-
-.schematic-svg {
-  max-width: 100%;
-  height: auto;
-  display: block;
-}
-
-.svg-wire {
-  fill: none;
-  stroke: var(--svg-wire);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.svg-junction {
-  fill: var(--svg-wire);
-}
-
-.svg-terminal {
-  fill: var(--surface);
-  stroke: var(--accent);
-  stroke-width: 2.2;
-}
-
-.svg-terminal-text {
-  fill: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.svg-resistor-body {
-  fill: var(--svg-resistor-fill);
-  stroke: var(--svg-wire);
-  stroke-width: 2;
-}
-
-.svg-resistor-body.is-short {
-  fill: var(--warn-bg);
-  stroke: var(--warn);
-  stroke-dasharray: 4 3;
-}
-
-.svg-short-line {
-  stroke: var(--warn);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-.svg-resistor-name {
-  fill: var(--text);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.svg-resistor-val {
-  fill: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.svg-resistor-val.is-short {
-  fill: var(--warn);
-}
-
-/* Panel 2: Ohm Yasası (V · I · R · P) Ek Stilleri */
-.ohm-var-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.ohm-var-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 6px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-soft);
-  color: var(--text-secondary);
-  cursor: pointer;
-  font-family: inherit;
-  transition: all 0.14s ease;
-}
-
-.ohm-var-card:hover {
-  border-color: var(--accent-border);
-  background: var(--surface);
-  color: var(--text);
-}
-
-.ohm-var-card.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.ohm-var-sym {
-  font-size: 1.25rem;
-  line-height: 1.1;
-}
-
-.ohm-var-name {
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.ohm-var-unit {
-  font-size: 0.72rem;
-  opacity: 0.8;
-}
-
-.ohm-pair-hint {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.ohm-bridge-wrap {
-  display: flex;
-}
-
-.btn-sm {
-  height: 32px;
-  padding: 0 11px;
-  font-size: 0.8rem;
-}
-
-.ohm-result-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(150px, 1fr));
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.ohm-metric-box {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.ohm-metric-box.is-computed {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-}
-
-.ohm-metric-box.is-computed .ohm-metric-val {
-  color: var(--accent);
-}
-
-.ohm-metric-box.is-warn {
-  border-color: var(--warn-border);
-  background: var(--warn-bg);
-}
-
-.ohm-metric-box.is-warn .ohm-metric-val {
-  color: var(--warn);
-}
-
-.ohm-metric-label {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.ohm-metric-val {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.svg-source-circle {
-  fill: var(--surface);
-  stroke: var(--svg-wire);
-  stroke-width: 2;
-}
-
-.svg-source-sign {
-  fill: var(--text);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.svg-current-arrow {
-  fill: var(--accent);
-}
-
-.svg-current-text {
-  fill: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.svg-power-tag {
-  fill: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.math-sym {
-  display: inline;
   white-space: nowrap;
 }
 
@@ -909,18 +772,320 @@ body {
 }
 
 .math-sqrt-body {
-  border-top: 1.25px solid currentColor;
+  border-top: 1.2px solid currentColor;
   padding: 1px 4px 0;
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
 
-/* Panel 3: Thévenin–Norton Ek Stilleri */
+/* ==========================================================================
+   Canlı Saf SVG Devre Şeması (Teknik Çizim Nokta Izgarası)
+   ========================================================================== */
+
+.schematic-card {
+  padding: 18px 22px 22px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.schematic-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.schematic-header h2 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.schematic-caption {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.schematic-container {
+  flex: 1;
+  background-color: var(--surface-soft);
+  background-size: 16px 16px;
+  background-image: radial-gradient(circle, var(--dot-grid) 1px, transparent 1px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: auto;
+  min-height: 175px;
+}
+
+.schematic-svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.svg-wire {
+  fill: none;
+  stroke: var(--svg-wire);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.svg-junction {
+  fill: var(--svg-wire);
+}
+
+.svg-terminal {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.svg-terminal-text {
+  fill: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.svg-resistor-body {
+  fill: var(--svg-resistor-fill);
+  stroke: var(--svg-wire);
+  stroke-width: 1.9;
+}
+
+.svg-resistor-body.is-short {
+  fill: var(--warn-bg);
+  stroke: var(--warn);
+  stroke-dasharray: 4 3;
+}
+
+.svg-short-line {
+  stroke: var(--warn);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+.svg-resistor-name {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.svg-resistor-val {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.svg-resistor-val.is-short {
+  fill: var(--warn);
+}
+
+.svg-source-circle {
+  fill: var(--surface);
+  stroke: var(--svg-wire);
+  stroke-width: 1.9;
+}
+
+.svg-source-sign {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.svg-current-arrow {
+  fill: var(--accent);
+}
+
+.svg-arrow-line {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.svg-current-text {
+  fill: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.svg-power-tag {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.svg-panel-title {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.svg-load-wire {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.7;
+  stroke-dasharray: 4 3;
+}
+
+.svg-load-body {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+
+/* ==========================================================================
+   Panel 2 / 3 / 4: Ohm Yasası, Thévenin-Norton, Yıldız-Üçgen Bileşenleri
+   ========================================================================== */
+
+.ohm-var-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.ohm-var-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.ohm-var-card:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.ohm-var-card.is-active {
+  border-color: var(--ink-bg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.ohm-var-sym {
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+
+.ohm-var-card.is-active .ohm-var-sym {
+  color: var(--accent);
+}
+
+.ohm-var-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.ohm-var-unit {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+}
+
+.ohm-pair-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.ohm-bridge-wrap {
+  display: flex;
+}
+
+/* 1px Çizgili Dijital Enstrüman Okuma Tablosu (Boyalı Kutu Yok) */
+.ohm-result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+.tn-result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+.ohm-metric-box {
+  padding: 11px 13px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-top: 2px solid transparent;
+}
+
+.ohm-metric-box.is-computed {
+  background: var(--surface-soft);
+  border-top-color: var(--accent);
+}
+
+.ohm-metric-box.is-computed .ohm-metric-val {
+  color: var(--accent);
+}
+
+.ohm-metric-box.is-warn {
+  background: var(--warn-bg);
+  border-top-color: var(--warn);
+}
+
+.ohm-metric-box.is-warn .ohm-metric-val {
+  color: var(--warn);
+}
+
+.ohm-metric-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ohm-metric-val {
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+/* Panel 3 Mod Seçici ve Yük Bloğu */
 .tn-mode-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 
 .tn-mode-card {
@@ -930,42 +1095,42 @@ body {
   justify-content: center;
   text-align: center;
   gap: 3px;
-  padding: 10px 6px;
-  border: 1.5px solid var(--border);
+  padding: 9px 6px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-soft);
   color: var(--text-secondary);
   cursor: pointer;
   font-family: inherit;
-  transition: all 0.14s ease;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
 }
 
 .tn-mode-card:hover {
-  border-color: var(--accent-border);
-  background: var(--surface);
+  border-color: var(--border-strong);
   color: var(--text);
 }
 
 .tn-mode-card.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-color: var(--ink-bg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .tn-mode-title {
-  font-size: 0.81rem;
+  font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.25;
 }
 
 .tn-mode-sub {
-  font-size: 0.71rem;
-  opacity: 0.82;
+  font-size: 0.69rem;
+  color: var(--text-muted);
 }
 
 .tn-load-block {
-  margin-top: 4px;
-  padding-top: 10px;
+  margin-top: 6px;
+  padding-top: 12px;
   border-top: 1px dashed var(--border);
   display: flex;
   flex-direction: column;
@@ -973,20 +1138,13 @@ body {
 }
 
 .tn-load-title {
-  font-size: 0.77rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
-.tn-result-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 10px;
-}
-
 .tn-load-results {
-  margin-top: 12px;
+  margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
@@ -997,73 +1155,39 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.77rem;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
 .tn-max-power-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent);
   border: 1px solid var(--accent-border);
-  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-.svg-panel-title {
-  fill: var(--text-muted);
-  font-family: var(--font-sans);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
+/* ==========================================================================
+   Mobil Uyum
+   ========================================================================== */
 
-.svg-load-wire {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.8;
-  stroke-dasharray: 4 3;
-}
-
-.svg-load-body {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 1.9;
-}
-
-/* Panel 4: Yıldız-Üçgen Ek Stilleri */
-.step-label-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.yd-row-hint {
-  margin-left: 52px;
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
-/* Mobil Uyum */
-@media (max-width: 820px) {
+@media (max-width: 840px) {
   .layout {
     grid-template-columns: 1fr;
   }
 
   .panel-tabs {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
   }
 
   .panel-tab {
-    padding: 8px 6px;
-    font-size: 0.8rem;
-    text-align: center;
+    padding: 8px 10px;
+    font-size: 0.82rem;
   }
 
   .ohm-var-grid {
@@ -1071,24 +1195,12 @@ body {
   }
 
   .tn-mode-grid,
-  .tn-result-grid {
-    grid-template-columns: 1fr;
-  }
-
+  .tn-result-grid,
   .ohm-result-grid {
     grid-template-columns: 1fr;
   }
 
-  .header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .btn-secondary {
-    align-self: flex-start;
-  }
-
   .result-number {
-    font-size: 1.65rem;
+    font-size: 1.7rem;
   }
 }
